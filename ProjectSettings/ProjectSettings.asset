@@ -66,6 +66,9 @@ PlayerSettings:
   useOSAutorotation: 1
   use32BitDisplayBuffer: 1
   preserveFramebufferAlpha: 0
+  adjustIOSFPSUsingThermalState: 1
+  thermalStateSeriousIOSFPS: 30
+  thermalStateCriticalIOSFPS: 15
   disableDepthAndStencilBuffers: 0
   androidStartInFullscreen: 1
   androidRenderOutsideSafeArea: 1
@@ -776,11 +779,11 @@ PlayerSettings:
   captureStartupLogs: {}
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
-  cloudProjectId: 5228a96f-a7a9-459d-a8ba-f853f00587d1
+  cloudProjectId: 88a3d607-604f-4749-8049-ae1620d2ab30
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
   projectName: Cloud2026
-  organizationId: pieroac2912
+  organizationId: unity_01aa32ad9130e6439f31
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}
