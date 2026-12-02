@@ -1,0 +1,127 @@
+{
+  "$schema": "https://ugs-config-schemas.unity3d.com/v1/remote-config.schema.json",
+  "types": {
+    "defensa_base": "INT",
+    "ataque_base": "INT",
+    "vida_base": "INT",
+    "multiplicador_dificultad": "FLOAT"
+  },
+  "entries": {
+    "defensa_base": 5,
+    "tabla_heroes": {
+      "heroes": [
+        {
+          "ataque": 12,
+          "defensa": 9,
+          "vida": 140,
+          "id": "guerrero",
+          "velocidad": 8
+        },
+        {
+          "ataque": 17,
+          "defensa": 4,
+          "vida": 90,
+          "id": "arquera",
+          "velocidad": 9
+        },
+        {
+          "ataque": 21,
+          "defensa": 3,
+          "vida": 80,
+          "id": "mago",
+          "velocidad": 7
+        }
+      ]
+    },
+    "multiplicador_dificultad": 1.0,
+    "catalogo_economia": {
+      "items": [
+        {
+          "nombre": "Guerrero",
+          "rareza": "comun",
+          "apilable": false,
+          "id": "HEROE_GUERRERO"
+        },
+        {
+          "nombre": "Arquera",
+          "rareza": "comun",
+          "apilable": false,
+          "id": "HEROE_ARQUERA"
+        },
+        {
+          "nombre": "Mago",
+          "rareza": "raro",
+          "apilable": false,
+          "id": "HEROE_MAGO"
+        },
+        {
+          "nombre": "Sanadora",
+          "rareza": "raro",
+          "apilable": false,
+          "id": "HEROE_SANADORA"
+        },
+        {
+          "nombre": "Coloso",
+          "rareza": "epico",
+          "apilable": false,
+          "id": "HEROE_COLOSO"
+        },
+        {
+          "nombre": "Caja básica",
+          "rareza": "comun",
+          "apilable": true,
+          "id": "CAJA_BASICA"
+        }
+      ],
+      "compras": [
+        {
+          "entregaCantidad": 1,
+          "entregaItem": "HEROE_GUERRERO",
+          "cuestaMoneda": "ORO",
+          "id": "COMPRA_GUERRERO",
+          "cuestaCantidad": 500
+        },
+        {
+          "entregaCantidad": 1,
+          "entregaItem": "HEROE_MAGO",
+          "cuestaMoneda": "ORO",
+          "id": "COMPRA_MAGO",
+          "cuestaCantidad": 1200
+        },
+        {
+          "entregaCantidad": 1,
+          "entregaItem": "HEROE_COLOSO",
+          "cuestaMoneda": "GEMAS",
+          "id": "COMPRA_COLOSO",
+          "cuestaCantidad": 40
+        },
+        {
+          "entregaCantidad": 1,
+          "entregaItem": "CAJA_BASICA",
+          "cuestaMoneda": "ORO",
+          "id": "COMPRA_CAJA_BASICA",
+          "cuestaCantidad": 100
+        }
+      ],
+      "version": 1,
+      "monedas": [
+        {
+          "nombre": "Oro",
+          "inicial": 500,
+          "tope": 999999,
+          "tipo": "blanda",
+          "id": "ORO"
+        },
+        {
+          "nombre": "Gemas",
+          "inicial": 10,
+          "tope": 999999,
+          "tipo": "dura",
+          "id": "GEMAS"
+        }
+      ]
+    },
+    "ataque_base": 10,
+    "vida_base": 100
+  }
+}
