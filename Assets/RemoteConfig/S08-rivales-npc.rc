@@ -5,6 +5,13 @@
   },
   "entries": {
     "rivales_npc": {
+      "pvp": {
+        "id": "pvp",
+        "nombre": "Jugador",
+        "premioOro": 200,
+        "trofeos": 10,
+        "heroes": []
+      },
       "rivales": [
         {
           "id": "bandidos",

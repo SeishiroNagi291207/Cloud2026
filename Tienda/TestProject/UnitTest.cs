@@ -97,4 +97,36 @@ public class Tests
         Assert.That(SimuladorCombate.ValidarEquipo(new[] { "a", "b", "c", "d" }), Is.Not.Null);
         Assert.That(SimuladorCombate.ValidarEquipo(new[] { "HEROE_GUERRERO" }), Is.Null);
     }
+
+    [Test]
+    public void BusquedaAmpliaHastaDiezYSeDetieneAlEncontrarDos()
+    {
+        Assert.That(RivalesMatchmaking.Franjas, Is.EqualTo(new[] { 2, 4, 6, 8, 10 }));
+        Assert.That(RivalesMatchmaking.NecesitaAmpliar(0), Is.True);
+        Assert.That(RivalesMatchmaking.NecesitaAmpliar(1), Is.True);
+        Assert.That(RivalesMatchmaking.NecesitaAmpliar(2), Is.False);
+    }
+
+    [Test]
+    public void BusquedaExcluyeSolicitanteYDeduplicaJugadores()
+    {
+        var encontrados = new[]
+        {
+            new RivalPublico { PlayerId = "self", Nivel = 20 },
+            new RivalPublico { PlayerId = "other", Nivel = 21 },
+            new RivalPublico { PlayerId = "other", Nivel = 21 }
+        };
+
+        var filtrados = RivalesMatchmaking.ExcluirSolicitante(encontrados, "self");
+
+        Assert.That(filtrados.Select(x => x.PlayerId), Is.EqualTo(new[] { "other" }));
+    }
+
+    [Test]
+    public void DefensaPublicaVaciaNoEsUnEquipoValido()
+    {
+        Assert.That(SimuladorCombate.ValidarEquipo(Array.Empty<string>()), Is.Not.Null);
+        Assert.That(SimuladorCombate.ValidarEquipo(new[] { "HEROE_COLOSO" }), Is.Null,
+            "La validez sintáctica no concede posesión; ResolverCombate valida Protected en servidor.");
+    }
 }

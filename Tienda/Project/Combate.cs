@@ -39,6 +39,7 @@ public sealed class TablaHeroesCombate
 public sealed class TablaRivalesNpc
 {
     [JsonPropertyName("rivales")] public List<RivalNpc> Rivales { get; set; } = new();
+    [JsonPropertyName("pvp")] public RivalNpc Pvp { get; set; } = new() { Id = "pvp", Nombre = "Jugador", PremioOro = 200, Trofeos = 10 };
 }
 
 public sealed class AccionBattleLog
@@ -253,8 +254,53 @@ public sealed class CombateModule
                     return Error($"El héroe '{id}' no está en el inventario Protected del jugador.");
             }
 
-            var rival = tablaRivales.Rivales.FirstOrDefault(r => r.Id.Equals(idRival, StringComparison.OrdinalIgnoreCase));
-            if (rival == null) return Error($"El rival '{idRival}' no existe en rivales_npc.");
+            if (string.Equals(playerId, idRival, StringComparison.Ordinal))
+                return Error("No puedes combatir contra tu propio jugador.");
+
+            List<EstadisticasCombatiente> equipoRival;
+            string rivalNombre;
+            int premioVictoria;
+            int trofeosRival;
+            var rivalNpc = tablaRivales.Rivales.FirstOrDefault(r => r.Id.Equals(idRival, StringComparison.OrdinalIgnoreCase));
+            if (rivalNpc != null)
+            {
+                equipoRival = CopiarEquipo(rivalNpc.Heroes);
+                rivalNombre = rivalNpc.Id;
+                premioVictoria = rivalNpc.PremioOro;
+                trofeosRival = rivalNpc.Trofeos;
+            }
+            else
+            {
+                var datosPublicos = await _api.CloudSaveData.GetPublicItemsAsync(
+                    context, context.ServiceToken, context.ProjectId, idRival,
+                    new List<string> { "defensa" });
+                var defensaItem = datosPublicos.Data?.Results?.FirstOrDefault(i => i.Key == "defensa");
+                var defensa = defensaItem?.Value == null ? null : DefensaPublicaParser.Parse(defensaItem.Value);
+                if (defensa == null) return Error("El rival no tiene una defensa pública disponible.");
+                var equipoDefensa = defensa.Equipo?.Select(LeerIdHeroe).ToList() ?? new List<string>();
+                if (equipoDefensa.Count == 0)
+                    return Error("La defensa del rival está vacía.");
+                var errorDefensa = SimuladorCombate.ValidarEquipo(equipoDefensa);
+                if (errorDefensa != null) return Error($"La defensa pública no es válida: {errorDefensa}");
+
+                var inventarioRival = await LeerInventarioAsync(context, idRival);
+                foreach (var heroId in equipoDefensa)
+                    if (!inventarioRival.Heroes.Contains(heroId, StringComparer.OrdinalIgnoreCase))
+                        return Error($"La defensa declara '{heroId}', que no está en el inventario Protected del rival.");
+
+                equipoRival = new List<EstadisticasCombatiente>();
+                foreach (var heroId in equipoDefensa)
+                {
+                    var statsId = NormalizarIdHeroe(heroId);
+                    var stats = tablaHeroes.Heroes.FirstOrDefault(h => h.Id.Equals(statsId, StringComparison.OrdinalIgnoreCase));
+                    if (stats == null) return Error($"No hay estadísticas para '{heroId}' en tabla_heroes.");
+                    equipoRival.Add(Copiar(stats, heroId));
+                }
+                rivalNombre = idRival;
+                premioVictoria = tablaRivales.Pvp.PremioOro;
+                trofeosRival = tablaRivales.Pvp.Trofeos;
+            }
+            if (equipoRival.Count == 0) return Error($"El rival '{idRival}' no tiene combatientes configurados.");
 
             var propio = new List<EstadisticasCombatiente>();
             foreach (var itemId in equipo!)
@@ -264,13 +310,11 @@ public sealed class CombateModule
                 if (stats == null) return Error($"No hay estadísticas para '{itemId}' en tabla_heroes.");
                 propio.Add(Copiar(stats, itemId));
             }
-            if (rival.Heroes.Count == 0) return Error($"El rival '{idRival}' no tiene combatientes configurados.");
-
             var semilla = Random.Shared.Next();
-            var combate = SimuladorCombate.Simular(propio, rival.Heroes, semilla);
+            var combate = SimuladorCombate.Simular(propio, equipoRival, semilla);
             var estado = await LeerEstadoAsync(context, playerId);
             var saldoOro = estado.Saldos.De("ORO");
-            var premio = combate.Victoria ? rival.PremioOro : 0;
+            var premio = combate.Victoria ? premioVictoria : 0;
             if (premio > 0)
             {
                 var moneda = estado.Saldos.Monedas.FirstOrDefault(m => m.Id == "ORO");
@@ -286,20 +330,20 @@ public sealed class CombateModule
             if (combate.Victoria)
             {
                 estado.Progreso.Ganados++;
-                estado.Progreso.Trofeos += rival.Trofeos;
+                estado.Progreso.Trofeos += trofeosRival;
             }
             else
             {
                 estado.Progreso.Perdidos++;
-                estado.Progreso.Trofeos = Math.Max(0, estado.Progreso.Trofeos - rival.Trofeos / 2);
+                estado.Progreso.Trofeos = Math.Max(0, estado.Progreso.Trofeos - trofeosRival / 2);
             }
 
             var guardado = new CombateGuardado
             {
                 Semilla = semilla,
-                IdRival = rival.Id,
+                IdRival = rivalNombre,
                 EquipoPropio = combate.EquipoPropio,
-                EquipoRival = CopiarEquipo(rival.Heroes),
+                EquipoRival = CopiarEquipo(equipoRival),
                 Victoria = combate.Victoria,
                 FechaUtc = DateTime.UtcNow.ToString("O"),
                 PremioOro = premio,
@@ -322,7 +366,7 @@ public sealed class CombateModule
                 return Error("Conflicto de concurrencia (409). El combate no se guardó; vuelve a intentar.");
             }
 
-            return CrearRespuesta(combate, rival.Id, semilla, premio, saldoOro,
+            return CrearRespuesta(combate, rivalNombre, semilla, premio, saldoOro,
                 combate.Victoria ? "Victoria." : "Derrota.", false);
         }
         catch (ApiException ex)
@@ -440,6 +484,14 @@ public sealed class CombateModule
         itemId.StartsWith("HEROE_", StringComparison.OrdinalIgnoreCase)
             ? itemId.Substring("HEROE_".Length).ToLowerInvariant()
             : itemId.ToLowerInvariant();
+
+    private static string LeerIdHeroe(object? value) => value switch
+    {
+        string texto => texto,
+        JsonElement json when json.ValueKind == JsonValueKind.String => json.GetString() ?? "",
+        JsonElement json => json.ToString(),
+        _ => value?.ToString() ?? ""
+    };
 
     private static EstadisticasCombatiente Copiar(EstadisticasCombatiente h, string? id = null) => new()
     {

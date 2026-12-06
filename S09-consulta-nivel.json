@@ -1,0 +1,10 @@
+{
+  "fields": [
+    { "key": "nivel", "value": 18, "op": "GE", "asc": true },
+    { "key": "nivel", "value": 22, "op": "LE", "asc": true }
+  ],
+  "returnKeys": ["defensa", "nivel"],
+  "offset": 0,
+  "limit": 100,
+  "sampleSize": 100
+}
