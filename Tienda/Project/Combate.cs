@@ -60,6 +60,7 @@ public sealed class ResultadoSimulacion
     [JsonPropertyName("turnos")] public int Turnos { get; set; }
     [JsonPropertyName("equipoPropio")] public List<EstadisticasCombatiente> EquipoPropio { get; set; } = new();
     [JsonPropertyName("equipoRival")] public List<EstadisticasCombatiente> EquipoRival { get; set; } = new();
+    [JsonPropertyName("vidaFinalPropio")] public List<int> VidaFinalPropio { get; set; } = new();
     [JsonPropertyName("battleLog")] public List<AccionBattleLog> BattleLog { get; set; } = new();
 }
 
@@ -72,6 +73,7 @@ public sealed class ProgresoCombate
 
 public sealed class CombateGuardado
 {
+    [JsonPropertyName("idOperacion")] public string IdOperacion { get; set; } = "";
     [JsonPropertyName("semilla")] public int Semilla { get; set; }
     [JsonPropertyName("idRival")] public string IdRival { get; set; } = "";
     [JsonPropertyName("equipoPropio")] public List<EstadisticasCombatiente> EquipoPropio { get; set; } = new();
@@ -80,6 +82,8 @@ public sealed class CombateGuardado
     [JsonPropertyName("fechaUtc")] public string FechaUtc { get; set; } = "";
     [JsonPropertyName("premioOro")] public int PremioOro { get; set; }
     [JsonPropertyName("saldoOro")] public int SaldoOro { get; set; }
+    [JsonPropertyName("experienciaCuenta")] public int ExperienciaCuenta { get; set; }
+    [JsonPropertyName("botin")] public PremioBotin? Botin { get; set; }
 }
 
 public sealed class RespuestaCombate
@@ -96,6 +100,10 @@ public sealed class RespuestaCombate
     [JsonPropertyName("saldoOro")] public int SaldoOro { get; set; }
     [JsonPropertyName("equipoPropio")] public List<EstadisticasCombatiente> EquipoPropio { get; set; } = new();
     [JsonPropertyName("equipoRival")] public List<EstadisticasCombatiente> EquipoRival { get; set; } = new();
+    [JsonPropertyName("experienciaGanada")] public int ExperienciaGanada { get; set; }
+    [JsonPropertyName("botin")] public PremioBotin? Botin { get; set; }
+    [JsonPropertyName("idOperacion")] public string IdOperacion { get; set; } = "";
+    [JsonPropertyName("puestoEnRanking")] public int PuestoEnRanking { get; set; }
     [JsonPropertyName("battleLog")] public List<AccionBattleLog> BattleLog { get; set; } = new();
 }
 
@@ -175,6 +183,7 @@ public static class SimuladorCombate
             Turnos = turnos,
             EquipoPropio = unidadesPropias.Select(Congelar).ToList(),
             EquipoRival = unidadesRivales.Select(Congelar).ToList(),
+            VidaFinalPropio = unidadesPropias.Select(u => u.VidaActual).ToList(),
             BattleLog = log
         };
     }
@@ -211,13 +220,19 @@ internal sealed class EstadoCombateProtegido
     public SaldosJugador Saldos { get; set; } = new();
     public ProgresoCombate Progreso { get; set; } = new();
     public CombateGuardado? UltimoCombate { get; set; }
+    public InventarioJugador Inventario { get; set; } = new();
+    public PerfilProgresion Perfil { get; set; } = new();
+    public OperacionesJugador Operaciones { get; set; } = new();
     public string? LockSaldos { get; set; }
     public string? LockProgreso { get; set; }
     public string? LockUltimoCombate { get; set; }
+    public string? LockInventario { get; set; }
+    public string? LockPerfil { get; set; }
+    public string? LockOperaciones { get; set; }
 }
 
 /// <summary>Endpoints de combate. PlayerId y estadísticas salen del servidor.</summary>
-public sealed class CombateModule
+public sealed partial class CombateModule
 {
     private const string KeyTablaHeroes = "tabla_heroes";
     private const string KeyRivales = "rivales_npc";
@@ -225,6 +240,8 @@ public sealed class CombateModule
     private const string KeySaldos = "saldos";
     private const string KeyProgreso = "progreso";
     private const string KeyUltimoCombate = "ultimo_combate";
+    private const string KeyPerfil = "perfil";
+    private const string KeyOperaciones = "operaciones";
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
     private readonly IGameApiClient _api;
     private readonly ILogger<CombateModule> _logger;
@@ -236,7 +253,7 @@ public sealed class CombateModule
     }
 
     [CloudCodeFunction("ResolverCombate")]
-    public async Task<RespuestaCombate> ResolverCombate(IExecutionContext context, List<string>? equipo, string? idRival)
+    public async Task<RespuestaCombate> ResolverCombate(IExecutionContext context, List<string>? equipo, string? idRival, string? idOperacion)
     {
         var playerId = context.PlayerId;
         if (string.IsNullOrWhiteSpace(playerId)) return Error("Jugador no autenticado.");
@@ -246,8 +263,27 @@ public sealed class CombateModule
 
         try
         {
-            var (tablaHeroes, tablaRivales) = await LeerTablasAsync(context);
-            var inventario = await LeerInventarioAsync(context, playerId);
+            if (string.IsNullOrWhiteSpace(idOperacion)) return Error("idOperacion es obligatorio para proteger el reintento.");
+            var (tablaHeroes, tablaRivales, configuracion, evento) = await LeerTablasAsync(context);
+            var eventoActivo = evento.EstaActivo(DateTime.UtcNow);
+            var estado = await LeerEstadoAsync(context, playerId);
+            var inventario = estado.Inventario;
+            if (estado.Operaciones.Ids.Contains(idOperacion, StringComparer.Ordinal))
+            {
+                var anterior = estado.UltimoCombate;
+                if (anterior == null || !string.Equals(anterior.IdOperacion, idOperacion, StringComparison.Ordinal))
+                    return new RespuestaCombate { Exito = true, Repeticion = true, IdOperacion = idOperacion,
+                        Mensaje = "La operación ya se procesó; no se volvió a premiar." };
+                var replay = SimuladorCombate.Simular(anterior.EquipoPropio, anterior.EquipoRival, anterior.Semilla);
+                var respuestaRepetida = CrearRespuesta(replay, anterior.IdRival, anterior.Semilla, anterior.PremioOro,
+                    anterior.SaldoOro, "Este combate ya se había resuelto: mismo resultado, sin volver a premiar.", true,
+                    SonMismosBattleLogs(replay.BattleLog, replay.Victoria, anterior.Victoria,
+                        anterior.EquipoPropio, anterior.EquipoRival, anterior.Semilla));
+                respuestaRepetida.IdOperacion = idOperacion;
+                respuestaRepetida.ExperienciaGanada = anterior.ExperienciaCuenta;
+                respuestaRepetida.Botin = anterior.Botin;
+                return respuestaRepetida;
+            }
             foreach (var id in equipo!)
             {
                 if (!inventario.Heroes.Contains(id, StringComparer.OrdinalIgnoreCase))
@@ -308,13 +344,46 @@ public sealed class CombateModule
                 var idTabla = NormalizarIdHeroe(itemId);
                 var stats = tablaHeroes.Heroes.FirstOrDefault(h => h.Id.Equals(idTabla, StringComparison.OrdinalIgnoreCase));
                 if (stats == null) return Error($"No hay estadísticas para '{itemId}' en tabla_heroes.");
-                propio.Add(Copiar(stats, itemId));
+                var datos = Copiar(stats, itemId);
+                datos.Ataque = ReglasEvento.AplicarFactorDano(datos.Ataque, evento, DateTime.UtcNow);
+                propio.Add(datos);
             }
             var semilla = Random.Shared.Next();
             var combate = SimuladorCombate.Simular(propio, equipoRival, semilla);
-            var estado = await LeerEstadoAsync(context, playerId);
             var saldoOro = estado.Saldos.De("ORO");
             var premio = combate.Victoria ? premioVictoria : 0;
+            var experiencia = ReglasProgresion.ExperienciaDelCombate(configuracion, combate.Victoria, combate.Turnos);
+            var nivelCuenta = ReglasProgresion.Aplicar(configuracion.Niveles, estado.Perfil.NivelCuenta,
+                estado.Perfil.Experiencia, experiencia);
+            estado.Perfil.NivelCuenta = nivelCuenta.Nivel;
+            estado.Perfil.Experiencia = nivelCuenta.Experiencia;
+            foreach (var (heroId, index) in equipo!.Select((heroId, index) => (heroId, index)))
+            {
+                if (!configuracion.Experiencia.CaidosGanan && combate.VidaFinalPropio[index] <= 0) continue;
+                var hero = estado.Inventario.HeroesProgreso.FirstOrDefault(h => h.Id.Equals(heroId, StringComparison.OrdinalIgnoreCase));
+                if (hero == null)
+                {
+                    hero = new HeroeProgreso { Id = heroId };
+                    estado.Inventario.HeroesProgreso.Add(hero);
+                }
+                var subida = ReglasProgresion.Aplicar(configuracion.Niveles, hero.Nivel, hero.Experiencia, experiencia);
+                hero.Nivel = subida.Nivel;
+                hero.Experiencia = subida.Experiencia;
+            }
+            var botinDuranteCombate = new ConfigBotin
+                { Premios = ReglasEvento.BotinConEvento(configuracion.Botin, evento, DateTime.UtcNow) };
+            var botin = combate.Victoria ? ReglasProgresion.TirarBotin(botinDuranteCombate, semilla) : null;
+            if (botin != null)
+            {
+                if (string.Equals(botin.Tipo, "moneda", StringComparison.OrdinalIgnoreCase))
+                {
+                    var monedaBotin = estado.Saldos.Monedas.FirstOrDefault(m => m.Id == botin.Id);
+                    if (monedaBotin == null) { monedaBotin = new MonedaSaldo { Id = botin.Id }; estado.Saldos.Monedas.Add(monedaBotin); }
+                    monedaBotin.Cantidad = checked(monedaBotin.Cantidad + botin.Cantidad);
+                    if (botin.Id.Equals("ORO", StringComparison.OrdinalIgnoreCase)) saldoOro = monedaBotin.Cantidad;
+                }
+                else estado.Inventario.Objetos.AddRange(Enumerable.Repeat(botin.Id, botin.Cantidad));
+            }
             if (premio > 0)
             {
                 var moneda = estado.Saldos.Monedas.FirstOrDefault(m => m.Id == "ORO");
@@ -340,6 +409,7 @@ public sealed class CombateModule
 
             var guardado = new CombateGuardado
             {
+                IdOperacion = idOperacion,
                 Semilla = semilla,
                 IdRival = rivalNombre,
                 EquipoPropio = combate.EquipoPropio,
@@ -348,11 +418,18 @@ public sealed class CombateModule
                 FechaUtc = DateTime.UtcNow.ToString("O"),
                 PremioOro = premio,
                 SaldoOro = saldoOro
+                ,ExperienciaCuenta = experiencia,
+                Botin = botin
             };
+            estado.Operaciones.Ids.Add(idOperacion);
+            if (estado.Operaciones.Ids.Count > 20) estado.Operaciones.Ids = estado.Operaciones.Ids.Skip(estado.Operaciones.Ids.Count - 20).ToList();
             var lote = new SetItemBatchBody(new List<SetItemBody>
             {
                 new(KeySaldos, estado.Saldos, estado.LockSaldos!),
+                new(KeyInventario, estado.Inventario, estado.LockInventario!),
                 new(KeyProgreso, estado.Progreso, estado.LockProgreso!),
+                new(KeyPerfil, estado.Perfil, estado.LockPerfil!),
+                new(KeyOperaciones, estado.Operaciones, estado.LockOperaciones!),
                 new(KeyUltimoCombate, guardado, estado.LockUltimoCombate!)
             });
 
@@ -366,8 +443,15 @@ public sealed class CombateModule
                 return Error("Conflicto de concurrencia (409). El combate no se guardó; vuelve a intentar.");
             }
 
-            return CrearRespuesta(combate, rivalNombre, semilla, premio, saldoOro,
+            var puesto = await PublicarTrofeosAsync(context, estado.Progreso.Trofeos);
+
+            var respuesta = CrearRespuesta(combate, rivalNombre, semilla, premio, saldoOro,
                 combate.Victoria ? "Victoria." : "Derrota.", false);
+            respuesta.IdOperacion = idOperacion;
+            respuesta.PuestoEnRanking = puesto;
+            respuesta.ExperienciaGanada = experiencia;
+            respuesta.Botin = botin;
+            return respuesta;
         }
         catch (ApiException ex)
         {
@@ -420,17 +504,21 @@ public sealed class CombateModule
         return estado.Progreso;
     }
 
-    private async Task<(TablaHeroesCombate heroes, TablaRivalesNpc rivales)> LeerTablasAsync(IExecutionContext context)
+    private async Task<(TablaHeroesCombate heroes, TablaRivalesNpc rivales, ConfiguracionProgresion progresion, ConfiguracionEvento evento)> LeerTablasAsync(IExecutionContext context)
     {
         var resp = await _api.RemoteConfigSettings.AssignSettingsGetAsync(
             context, context.AccessToken, context.ProjectId, context.EnvironmentId, null!,
-            new List<string> { KeyTablaHeroes, KeyRivales });
+            new List<string> { KeyTablaHeroes, KeyRivales, "progresion", "campana_evento" });
         var settings = resp.Data?.Configs?.Settings;
         if (settings == null ||
             !settings.TryGetValue(KeyTablaHeroes, out var valorHeroes) ||
             !settings.TryGetValue(KeyRivales, out var valorRivales))
             throw new InvalidOperationException("Remote Config no devolvió tabla_heroes y rivales_npc.");
-        return (LeerJson<TablaHeroesCombate>(valorHeroes), LeerJson<TablaRivalesNpc>(valorRivales));
+        var progresion = settings.TryGetValue("progresion", out var valorProgresion) && valorProgresion != null
+            ? LeerJson<ConfiguracionProgresion>(valorProgresion) : new ConfiguracionProgresion();
+        var evento = settings.TryGetValue("campana_evento", out var valorEvento) && valorEvento != null
+            ? LeerJson<ConfiguracionEvento>(valorEvento) : new ConfiguracionEvento();
+        return (LeerJson<TablaHeroesCombate>(valorHeroes), LeerJson<TablaRivalesNpc>(valorRivales), progresion, evento);
     }
 
     private async Task<InventarioJugador> LeerInventarioAsync(IExecutionContext context, string playerId)
@@ -445,21 +533,30 @@ public sealed class CombateModule
 
     private async Task<EstadoCombateProtegido> LeerEstadoAsync(IExecutionContext context, string playerId)
     {
-        var keys = new List<string> { KeySaldos, KeyProgreso, KeyUltimoCombate };
+        var keys = new List<string> { KeySaldos, KeyInventario, KeyProgreso, KeyPerfil, KeyOperaciones, KeyUltimoCombate };
         var resp = await _api.CloudSaveData.GetProtectedItemsAsync(
             context, context.ServiceToken, context.ProjectId, playerId, keys);
         var items = resp.Data?.Results ?? new List<Item>();
         var saldos = items.FirstOrDefault(i => i.Key == KeySaldos);
         var progreso = items.FirstOrDefault(i => i.Key == KeyProgreso);
         var ultimo = items.FirstOrDefault(i => i.Key == KeyUltimoCombate);
+        var inventario = items.FirstOrDefault(i => i.Key == KeyInventario);
+        var perfil = items.FirstOrDefault(i => i.Key == KeyPerfil);
+        var operaciones = items.FirstOrDefault(i => i.Key == KeyOperaciones);
         return new EstadoCombateProtegido
         {
             Saldos = saldos?.Value == null ? new SaldosJugador() : LeerJson<SaldosJugador>(saldos.Value),
             Progreso = progreso?.Value == null ? new ProgresoCombate() : LeerJson<ProgresoCombate>(progreso.Value),
             UltimoCombate = ultimo?.Value == null ? null : LeerJson<CombateGuardado>(ultimo.Value),
+            Inventario = inventario?.Value == null ? new InventarioJugador() : LeerJson<InventarioJugador>(inventario.Value),
+            Perfil = perfil?.Value == null ? new PerfilProgresion() : LeerJson<PerfilProgresion>(perfil.Value),
+            Operaciones = operaciones?.Value == null ? new OperacionesJugador() : LeerJson<OperacionesJugador>(operaciones.Value),
             LockSaldos = saldos?.WriteLock,
             LockProgreso = progreso?.WriteLock,
-            LockUltimoCombate = ultimo?.WriteLock
+            LockUltimoCombate = ultimo?.WriteLock,
+            LockInventario = inventario?.WriteLock,
+            LockPerfil = perfil?.WriteLock,
+            LockOperaciones = operaciones?.WriteLock
         };
     }
 

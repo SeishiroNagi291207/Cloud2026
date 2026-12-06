@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ugs-config-schemas.unity3d.com/v1/remote-config.schema.json",
+  "types": { "campana_evento": "JSON", "bonus_bienvenida": "JSON" },
+  "entries": {
+    "campana_evento": {
+      "activo": false, "id": "", "nombre": "", "inicioUtc": "", "finUtc": "",
+      "multiplicadorDano": 1.0, "descuentoTienda": 0.0,
+      "heroesEspeciales": [], "botinExclusivo": []
+    },
+    "bonus_bienvenida": { "moneda": "ORO", "cantidad": 0 }
+  }
+}

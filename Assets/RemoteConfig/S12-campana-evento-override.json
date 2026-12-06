@@ -1,0 +1,13 @@
+{
+  "activo": true,
+  "id": "festival_nube",
+  "nombre": "Festival de la Nube",
+  "inicioUtc": "CONFIGURAR_EN_DASHBOARD_UTC",
+  "finUtc": "CONFIGURAR_EN_DASHBOARD_UTC",
+  "multiplicadorDano": 1.25,
+  "descuentoTienda": 0.3,
+  "heroesEspeciales": ["HEROE_MAGO"],
+  "botinExclusivo": [
+    { "id": "EMBLEMA_FESTIVAL", "tipo": "objeto", "cantidad": 1, "peso": 100 }
+  ]
+}

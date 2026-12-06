@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ugs-config-schemas.unity3d.com/v1/remote-config.schema.json",
+  "types": { "progresion": "JSON" },
+  "entries": {
+    "progresion": {
+      "experiencia": { "victoria": 50, "derrota": 15, "porTurno": 1, "topeTurnos": 20, "caidosGanan": false },
+      "niveles": { "maximo": 10, "costoBase": 100 },
+      "botin": { "premios": [
+        { "id": "POCION", "tipo": "objeto", "cantidad": 1, "peso": 40 },
+        { "id": "ORO", "tipo": "moneda", "cantidad": 50, "peso": 40 },
+        { "id": "NADA", "tipo": "objeto", "cantidad": 0, "peso": 20 }
+      ] },
+      "nodos": [
+        { "id": "TALENTO_ATAQUE_1", "requiere": [], "nivelCuenta": 1, "precio": 100, "moneda": "ORO" },
+        { "id": "TALENTO_ATAQUE_2", "requiere": ["TALENTO_ATAQUE_1"], "nivelCuenta": 2, "precio": 300, "moneda": "ORO" },
+        { "id": "TALENTO_DEFENSA_1", "requiere": [], "nivelCuenta": 1, "precio": 100, "moneda": "ORO" },
+        { "id": "MAESTRIA", "requiere": ["TALENTO_ATAQUE_2", "TALENTO_DEFENSA_1"], "nivelCuenta": 5, "precio": 1000, "moneda": "ORO" }
+      ]
+    }
+  }
+}

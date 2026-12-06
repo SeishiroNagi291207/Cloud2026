@@ -8,6 +8,170 @@ public class Tests
         new() { Id = id, Vida = vida, Ataque = ataque, Defensa = defensa, Velocidad = velocidad };
 
     [Test]
+    public void ExperienciaIncluyeVictoriaYTurnos()
+    {
+        var cfg = new ConfiguracionProgresion();
+        Assert.That(ReglasProgresion.ExperienciaDelCombate(cfg, true, 11), Is.EqualTo(61));
+        Assert.That(ReglasProgresion.ExperienciaDelCombate(cfg, true, 30), Is.EqualTo(70));
+    }
+
+    [Test]
+    public void DerrotaOtorgaExperienciaConTope()
+    {
+        Assert.That(ReglasProgresion.ExperienciaDelCombate(new ConfiguracionProgresion(), false, 12), Is.EqualTo(27));
+    }
+
+    [Test]
+    public void ExperienciaNoAceptaTurnosNegativos()
+    {
+        Assert.That(ReglasProgresion.ExperienciaDelCombate(new ConfiguracionProgresion(), true, -4), Is.EqualTo(50));
+    }
+
+    [Test]
+    public void AplicarSubeVariosNivelesYConservaSobrante()
+    {
+        var r = ReglasProgresion.Aplicar(new ConfigNiveles { CostoBase = 10, Maximo = 10 }, 1, 0, 62);
+        Assert.That((r.Nivel, r.Experiencia, r.NivelesSubidos), Is.EqualTo((3, 12, 2)));
+    }
+
+    [Test]
+    public void AplicarDescartaExperienciaEnNivelMaximo()
+    {
+        var r = ReglasProgresion.Aplicar(new ConfigNiveles { Maximo = 2, CostoBase = 10 }, 1, 10, 100);
+        Assert.That((r.Nivel, r.Experiencia), Is.EqualTo((2, 0)));
+    }
+
+    [Test]
+    public void BotinEsReproducibleConSemillaIndependiente()
+    {
+        var cfg = new ConfigBotin { Premios = new() { new PremioBotin { Id = "A", Cantidad = 1, Peso = 1 } } };
+        var primero = ReglasProgresion.TirarBotin(cfg, 42)?.Id;
+        var repetido = ReglasProgresion.TirarBotin(cfg, 42)?.Id;
+        Assert.That(repetido, Is.EqualTo(primero));
+    }
+
+    [Test]
+    public void BotinCantidadCeroRepresentaNoCaida()
+    {
+        var cfg = new ConfigBotin { Premios = new() { new PremioBotin { Id = "NADA", Cantidad = 0, Peso = 1 } } };
+        Assert.That(ReglasProgresion.TirarBotin(cfg, 42), Is.Null);
+    }
+
+    [Test]
+    public void TrofeosDeDerrotaNuncaBajanDeCero()
+    {
+        Assert.That(ReglasProgresion.CambioDeTrofeos(3, false, 20), Is.Zero);
+        Assert.That(ReglasProgresion.CambioDeTrofeos(0, false, 20), Is.Zero);
+    }
+
+    [Test]
+    public void ValidarNodoExigePrerrequisitosYNivel()
+    {
+        var nodo = new NodoProgresion { Id = "B", Requiere = new() { "A" }, NivelCuenta = 2 };
+        Assert.That(ReglasProgresion.ValidarNodo(nodo, 10, new HashSet<string>()), Does.Contain("A"));
+        Assert.That(ReglasProgresion.ValidarNodo(nodo, 1, new HashSet<string> { "A" }), Does.Contain("nivel"));
+        Assert.That(ReglasProgresion.ValidarNodo(nodo, 2, new HashSet<string> { "A" }), Is.Null);
+    }
+
+    [Test]
+    public void DescuentoEventoSoloAplicaAHeroesIndicados()
+    {
+        var ids = new[] { "HEROE_MAGO" };
+        Assert.That(ReglasProgresion.PrecioConDescuento(1200, true, ids, "HEROE_MAGO", .3m), Is.EqualTo(840));
+        Assert.That(ReglasProgresion.PrecioConDescuento(1200, true, ids, "HEROE_GUERRERO", .3m), Is.EqualTo(1200));
+        Assert.That(ReglasProgresion.PrecioConDescuento(1200, false, ids, "HEROE_MAGO", .3m), Is.EqualTo(1200));
+    }
+
+    [Test]
+    public void RankingSumaTrofeosDelRivalEnVictoria()
+    {
+        Assert.That(ReglasProgresion.CambioDeTrofeos(0, true, 5), Is.EqualTo(5));
+    }
+
+    [Test]
+    public void RankingRestaLaMitadDeTrofeosEnDerrota()
+    {
+        Assert.That(ReglasProgresion.CambioDeTrofeos(10, false, 8), Is.EqualTo(6));
+    }
+
+    [Test]
+    public void RankingConvierteIndiceCeroEnPrimerPuesto()
+    {
+        Assert.That(ReglasRanking.PuestoVisual(0), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void RankingClasificaCorteOro()
+    {
+        Assert.That(ReglasRanking.NivelPorTrofeos(200), Is.EqualTo("Oro"));
+    }
+
+    [Test]
+    public void RankingClasificaCortePlata()
+    {
+        Assert.That(ReglasRanking.NivelPorTrofeos(100), Is.EqualTo("Plata"));
+    }
+
+    [Test]
+    public void RankingCalculaCincoVecinosPorLadoEnCentro()
+    {
+        Assert.That((ReglasRanking.InicioVecinos(50, 5), ReglasRanking.LimiteVecinos(100, 50, 5)),
+            Is.EqualTo((45, 11)));
+    }
+
+    [Test]
+    public void EventoAumentaDanoMientrasEstaActivo()
+    {
+        var evento = EventoPrueba();
+        Assert.That(ReglasEvento.AplicarFactorDano(12, evento, Utc("2026-12-06T18:00:00Z")), Is.EqualTo(15));
+    }
+
+    [Test]
+    public void EventoNoAumentaDanoFueraDeVentana()
+    {
+        Assert.That(ReglasEvento.AplicarFactorDano(12, EventoPrueba(), Utc("2026-12-06T19:00:00Z")), Is.EqualTo(12));
+    }
+
+    [Test]
+    public void EventoAplicaDescuentoAlItemElegido()
+    {
+        var evento = EventoPrueba();
+        Assert.That(ReglasEvento.PrecioConDescuento(1200, evento, Utc("2026-12-06T18:00:00Z"), "HEROE_MAGO"), Is.EqualTo(840));
+    }
+
+    [Test]
+    public void EventoAgregaBotinExclusivoSoloDuranteVentana()
+    {
+        var baseBotin = new ConfigBotin { Premios = new() { new PremioBotin { Id = "ORO", Cantidad = 1, Peso = 1 } } };
+        var evento = EventoPrueba();
+        var activo = ReglasEvento.BotinConEvento(baseBotin, evento, Utc("2026-12-06T18:00:00Z"));
+        var apagado = ReglasEvento.BotinConEvento(baseBotin, evento, Utc("2026-12-06T19:00:00Z"));
+        Assert.That(activo.Exists(p => p.Id == "EMBLEMA_FESTIVAL"), Is.True);
+        Assert.That(apagado.Exists(p => p.Id == "EMBLEMA_FESTIVAL"), Is.False);
+    }
+
+    [Test]
+    public void VentanaEventoIncluyeInicioYExcluyeFin()
+    {
+        var evento = EventoPrueba();
+        Assert.That(evento.EstaActivo(Utc("2026-12-06T17:00:00Z")), Is.True);
+        Assert.That(evento.EstaActivo(Utc("2026-12-06T19:00:00Z")), Is.False);
+    }
+
+    private static DateTime Utc(string value) => DateTime.Parse(value, null, System.Globalization.DateTimeStyles.RoundtripKind);
+
+    private static ConfiguracionEvento EventoPrueba() => new()
+    {
+        Activo = true,
+        InicioUtc = "2026-12-06T17:00:00Z",
+        FinUtc = "2026-12-06T19:00:00Z",
+        MultiplicadorDano = 1.25m,
+        DescuentoTienda = .3m,
+        HeroesEspeciales = new() { "HEROE_MAGO" },
+        BotinExclusivo = new() { new PremioBotin { Id = "EMBLEMA_FESTIVAL", Tipo = "objeto", Cantidad = 1, Peso = 100 } }
+    };
+
+    [Test]
     public void MismaSemillaProduceElMismoBattleLog()
     {
         var propio = new[] { H("guerrero", 140, 12, 9, 8) };

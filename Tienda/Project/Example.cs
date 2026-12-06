@@ -29,6 +29,7 @@ public class ResultadoCompra
     public string ItemEntregado { get; set; } = "";
     public string Moneda { get; set; } = "";
     public int SaldoRestante { get; set; }
+    public int PrecioCobrado { get; set; }
 }
 
 public class MonedaCatalogo
@@ -70,6 +71,22 @@ public class InventarioJugador
     [JsonPropertyName("version")] public int Version { get; set; } = 1;
     [JsonPropertyName("objetos")] public List<string> Objetos { get; set; } = new();
     [JsonPropertyName("heroes")] public List<string> Heroes { get; set; } = new();
+    [JsonPropertyName("heroesProgreso")] public List<HeroeProgreso> HeroesProgreso { get; set; } = new();
+}
+
+public class HeroeProgreso
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("nivel")] public int Nivel { get; set; } = 1;
+    [JsonPropertyName("experiencia")] public int Experiencia { get; set; }
+}
+
+public class PerfilProgresion
+{
+    [JsonPropertyName("nivelCuenta")] public int NivelCuenta { get; set; } = 1;
+    [JsonPropertyName("experiencia")] public int Experiencia { get; set; }
+    [JsonPropertyName("desbloqueos")] public List<string> Desbloqueos { get; set; } = new();
+    [JsonPropertyName("bonoBienvenida")] public bool BonoBienvenida { get; set; }
 }
 
 public class OperacionesJugador
@@ -87,7 +104,7 @@ internal class EstadoProtegido
     public string? LockOperaciones { get; set; }
 }
 
-public class TiendaModule
+public partial class TiendaModule
 {
     private const string LlaveCatalogo = "catalogo_economia";
     private const string LlaveSaldos = "saldos";
@@ -136,6 +153,10 @@ public class TiendaModule
         if (compra == null)
             return Rechazo($"La compra '{idCompra}' no existe en el catálogo del servidor.");
 
+        var evento = await LeerEventoAsync(context);
+        var precioCobrado = ReglasEvento.PrecioConDescuento(compra.CuestaCantidad, evento,
+            DateTime.UtcNow, compra.EntregaItem);
+
         var estado = await LeerOInicializarEstadoProtegidoAsync(context, playerId, catalogo);
 
         if (estado.Operaciones.Ids.Contains(idOperacion))
@@ -152,14 +173,14 @@ public class TiendaModule
         }
 
         int saldoActual = estado.Saldos.De(compra.CuestaMoneda);
-        if (saldoActual < compra.CuestaCantidad)
+        if (saldoActual < precioCobrado)
         {
-            return Rechazo($"Te faltan {compra.CuestaCantidad - saldoActual} {compra.CuestaMoneda} para «{compra.Id}» (tienes {saldoActual}, cuesta {compra.CuestaCantidad}).",
+            return Rechazo($"Te faltan {precioCobrado - saldoActual} {compra.CuestaMoneda} para «{compra.Id}» (tienes {saldoActual}, cuesta {precioCobrado}).",
                 compra.CuestaMoneda, saldoActual);
         }
 
         var moneda = estado.Saldos.Monedas.First(m => m.Id == compra.CuestaMoneda);
-        moneda.Cantidad -= compra.CuestaCantidad;
+        moneda.Cantidad -= precioCobrado;
 
         if (compra.EntregaItem.StartsWith("HEROE_", StringComparison.OrdinalIgnoreCase))
             estado.Inventario.Heroes.Add(compra.EntregaItem);
@@ -192,10 +213,11 @@ public class TiendaModule
         {
             Exito = true,
             Repetida = false,
-            Mensaje = $"Compraste «{compra.EntregaItem}» por {compra.CuestaCantidad} {compra.CuestaMoneda}.",
+            Mensaje = $"Compraste «{compra.EntregaItem}» por {precioCobrado} {compra.CuestaMoneda}.",
             ItemEntregado = compra.EntregaItem,
             Moneda = compra.CuestaMoneda,
-            SaldoRestante = moneda.Cantidad
+            SaldoRestante = moneda.Cantidad,
+            PrecioCobrado = precioCobrado
         };
         }
         catch (ApiException ex)

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ugs-config-schemas.unity3d.com/v1/remote-config.schema.json",
+  "types": { "temporada": "JSON" },
+  "entries": {
+    "temporada": {
+      "cierreUtc": "2027-01-01T12:00:00Z",
+      "premios": {
+        "Oro": { "nombre": "Corona de oro", "moneda": "GEMAS", "cantidad": 20 },
+        "Plata": { "nombre": "Medalla de plata", "moneda": "GEMAS", "cantidad": 10 },
+        "Bronce": { "nombre": "Medalla de bronce", "moneda": "ORO", "cantidad": 100 }
+      }
+    }
+  }
+}

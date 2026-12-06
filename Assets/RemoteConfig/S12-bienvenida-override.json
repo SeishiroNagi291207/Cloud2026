@@ -1,0 +1,4 @@
+{
+  "targeting": "user.nuevo == \"true\"",
+  "bonus_bienvenida": { "moneda": "ORO", "cantidad": 150 }
+}

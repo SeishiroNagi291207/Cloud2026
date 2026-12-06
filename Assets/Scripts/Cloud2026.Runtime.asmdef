@@ -8,6 +8,7 @@
         "Unity.Services.Authentication.PlayerAccounts",
         "Unity.Services.CloudCode",
         "Unity.Services.CloudSave",
+        "Unity.Services.Leaderboards",
         "Unity.InputSystem",
         "UnityEngine.UI",
         "Unity.TextMeshPro",

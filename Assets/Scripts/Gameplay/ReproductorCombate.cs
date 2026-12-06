@@ -34,6 +34,15 @@ namespace Cloud2026.Services
     }
 
     [Serializable]
+    public sealed class BotinCombateDto
+    {
+        public string id = string.Empty;
+        public string tipo = string.Empty;
+        public int cantidad;
+        public int peso;
+    }
+
+    [Serializable]
     public sealed class RespuestaCombateDto
     {
         public bool exito;
@@ -46,6 +55,10 @@ namespace Cloud2026.Services
         public int turnos;
         public int premioOro;
         public int saldoOro;
+        public int experienciaGanada;
+        public int puestoEnRanking;
+        public string idOperacion = string.Empty;
+        public BotinCombateDto botin;
         public List<CombatienteDto> equipoPropio = new List<CombatienteDto>();
         public List<CombatienteDto> equipoRival = new List<CombatienteDto>();
         public List<AccionBattleLogDto> battleLog = new List<AccionBattleLogDto>();
@@ -60,6 +73,7 @@ namespace Cloud2026.Services
         public string itemEntregado = string.Empty;
         public string moneda = string.Empty;
         public int saldoRestante;
+        public int precioCobrado;
     }
 
     /// <summary>
@@ -95,31 +109,69 @@ namespace Cloud2026.Services
         private int _vidaPropiaMax;
         private int _vidaRivalMax;
         private bool _llamadaEnCurso;
+        private string _operacionPendiente = string.Empty;
+        private string _ultimaOperacion = string.Empty;
+        private List<string> _ultimoEquipo = new List<string>();
+        private string _ultimoRival = string.Empty;
+        private List<string> _equipoPendiente = new List<string>();
+        private string _rivalPendiente = string.Empty;
+
+        public static string NuevaOperacion() => Guid.NewGuid().ToString("N");
 
         public async Task<RespuestaCombateDto> PelearAsync(IReadOnlyList<string> equipoIds, string rivalId)
         {
+            var progresion = FindFirstObjectByType<ProgresionCliente>();
+            if (progresion != null) await progresion.RefrescarAsync("ANTES");
+            var equipoActual = equipoIds.ToList();
+            if (string.IsNullOrEmpty(_operacionPendiente))
+            {
+                _operacionPendiente = NuevaOperacion();
+                _equipoPendiente = equipoActual;
+                _rivalPendiente = rivalId;
+            }
+            else if (!_equipoPendiente.SequenceEqual(equipoActual) || !string.Equals(_rivalPendiente, rivalId, StringComparison.Ordinal))
+            {
+                Debug.LogWarning("[ReproductorCombate] Había una operación pendiente; conserva equipo y rival al reintentarla.");
+                return null;
+            }
             var args = new Dictionary<string, object>
             {
-                { "equipo", equipoIds.ToList() },
-                { "idRival", rivalId }
+                { "equipo", equipoActual },
+                { "idRival", rivalId },
+                { "idOperacion", _operacionPendiente }
             };
             var resultado = await LlamarAsync(ResolverFunction, args);
             if (resultado != null && resultado.exito)
             {
                 _ultimoResultado = resultado;
+                _ultimaOperacion = _operacionPendiente;
+                _ultimoEquipo = equipoActual;
+                _ultimoRival = rivalId;
+                _operacionPendiente = string.Empty;
                 await ReproducirAsync(resultado);
+                if (progresion != null) await progresion.RefrescarAsync("DESPUÉS");
             }
             return resultado;
         }
 
         public async Task<RespuestaCombateDto> RepetirCombateAsync()
         {
-            var resultado = await LlamarAsync(RepeatFunction, new Dictionary<string, object>());
+            if (string.IsNullOrEmpty(_ultimaOperacion))
+            {
+                Debug.LogWarning("[ReproductorCombate] No hay idOperacion confirmado para reintentar.");
+                return null;
+            }
+            var resultado = await LlamarAsync(ResolverFunction, new Dictionary<string, object>
+            {
+                { "equipo", _ultimoEquipo },
+                { "idRival", _ultimoRival },
+                { "idOperacion", _ultimaOperacion }
+            });
             if (resultado != null && resultado.exito)
             {
                 var mismoLogLocal = _ultimoResultado != null &&
                     MismoBattleLog(_ultimoResultado.battleLog, resultado.battleLog);
-                Debug.Log($"[ReproductorCombate] RepetirCombate: Repeticion={resultado.repeticion}, " +
+                Debug.Log($"[ReproductorCombate] Reintento idOperacion={_ultimaOperacion}: Repeticion={resultado.repeticion}, " +
                           $"MismoBattleLog servidor={resultado.mismoBattleLog}, cliente={mismoLogLocal}, " +
                           $"semilla={resultado.semilla}");
                 await ReproducirAsync(resultado);
@@ -204,12 +256,26 @@ namespace Cloud2026.Services
             if (derrota != null) LogRespuesta("guardia_real", derrota);
 
             await EjecutarPruebasManipulacionAsync();
+
+            var progresion = FindFirstObjectByType<ProgresionCliente>();
+            if (progresion != null)
+            {
+                Debug.Log("[S10] Nodo sin prerrequisitos (esperado rechazo): TALENTO_ATAQUE_2.");
+                await progresion.DesbloquearNodoAsync("TALENTO_ATAQUE_2");
+                Debug.Log("[S10] Nodo raíz ATAQUE_1 y reintento idempotente.");
+                await progresion.DesbloquearNodoAsync("TALENTO_ATAQUE_1");
+                await progresion.DesbloquearNodoAsync("TALENTO_ATAQUE_1");
+                Debug.Log("[S10] Nodo MAESTRIA sin prerrequisitos (esperado rechazo).");
+                await progresion.DesbloquearNodoAsync("MAESTRIA");
+                await progresion.DesbloquearNodoAsync("NODO_INEXISTENTE");
+            }
         }
 
         public async Task EjecutarPruebasManipulacionAsync()
         {
             Debug.Log("[ReproductorCombate] Manipulación 1: enviar dano=9999, victoria=true y una semilla anterior.");
             var extras = Args(new[] { "HEROE_GUERRERO" }, "guardia_real");
+            extras["idOperacion"] = NuevaOperacion();
             extras["dano"] = 9999;
             extras["victoria"] = true;
             extras["semilla"] = _ultimoResultado != null ? _ultimoResultado.semilla : 856593371;
@@ -371,7 +437,10 @@ namespace Cloud2026.Services
         }
 
         private static Dictionary<string, object> Args(IEnumerable<string> team, string rival) =>
-            new Dictionary<string, object> { { "equipo", team.ToList() }, { "idRival", rival } };
+            new Dictionary<string, object>
+            {
+                { "equipo", team.ToList() }, { "idRival", rival }, { "idOperacion", NuevaOperacion() }
+            };
 
         private static void LogRespuesta(string etiqueta, RespuestaCombateDto resultado) =>
             Debug.Log($"[ReproductorCombate] {etiqueta}: Exito={resultado.exito}, " +
