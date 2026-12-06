@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace Cloud2026.Services
 {
-    // --- CLASES DEL CAT罫OGO (JSON de Remote Config) ---
+    // --- CLASES DEL CAT脕LOGO (JSON de Remote Config) ---
     [Serializable] public class MonedaCatalogo { public string id; public int inicial; }
     [Serializable] public class CatalogoEconomia { public MonedaCatalogo[] monedas; }
 
@@ -19,7 +19,7 @@ namespace Cloud2026.Services
     [Serializable] public class SaldosJugador { public int version = 1; public List<MonedaSaldo> monedas = new List<MonedaSaldo>(); }
     [Serializable] public class InventarioJugador { public int version = 1; public List<string> objetos = new List<string>(); public List<string> heroes = new List<string>(); }
 
-    // --- DTOs DE RESPUESTA DE CLOUD CODE (M骴ulo Tienda) ---
+    // --- DTOs DE RESPUESTA DE CLOUD CODE (M贸dulo Tienda) ---
     [Serializable]
     public class InfoServidorResponse
     {
@@ -31,10 +31,11 @@ namespace Cloud2026.Services
     [Serializable]
     public class ResultadoCompraResponse
     {
-        public bool ok;
+        public bool exito;
         public bool repetida;
-        public string motivo;
+        public string mensaje;
         public string itemEntregado;
+        public string moneda;
         public int saldoRestante;
     }
 
@@ -45,7 +46,7 @@ namespace Cloud2026.Services
 
         public async Task CargarEconomia()
         {
-            // 1. Verificar conexi髇 con el servidor mediante HoraDelServidor (Figura 2)
+            // 1. Verificar conexi贸n con el servidor mediante HoraDelServidor (Figura 2)
             try
             {
                 var infoServidor = await CloudCodeService.Instance.CallModuleEndpointAsync<InfoServidorResponse>(
@@ -61,7 +62,7 @@ namespace Cloud2026.Services
                 Debug.LogError($"[CloudCode] Error al consultar HoraDelServidor ({ex.ErrorCode}): {ex.Message}");
             }
 
-            // 2. Inicializar estado visual desde el cat醠ogo de Remote Config
+            // 2. Inicializar estado visual desde el cat谩logo de Remote Config
             var config = RemoteConfigService.Instance.appConfig;
             Saldos = new SaldosJugador();
             Inventario = new InventarioJugador();
@@ -91,7 +92,7 @@ namespace Cloud2026.Services
                 if (datos.TryGetValue("inventario", out var itemInv))
                     Inventario = itemInv.Value.GetAs<InventarioJugador>();
 
-                Debug.Log($"[Economia] Estado protegido sincronizado. H閞oes: {Inventario.heroes.Count}, Objetos: {Inventario.objetos.Count}");
+                Debug.Log($"[Economia] Estado protegido sincronizado. H茅roes: {Inventario.heroes.Count}, Objetos: {Inventario.objetos.Count}");
             }
             catch (Exception)
             {
@@ -119,7 +120,7 @@ namespace Cloud2026.Services
                     parametros
                 );
 
-                if (respuesta.ok)
+                if (respuesta.exito)
                 {
                     // Sincronizar inventario y saldo local con la respuesta autoritativa del servidor
                     if (!respuesta.repetida && !string.IsNullOrEmpty(respuesta.itemEntregado))
@@ -130,15 +131,15 @@ namespace Cloud2026.Services
                             Inventario.objetos.Add(respuesta.itemEntregado);
                     }
 
-                    if (Saldos.monedas.Count > 0)
-                        Saldos.monedas[0].cantidad = respuesta.saldoRestante;
+                    var saldo = Saldos.monedas.Find(x => x.id == respuesta.moneda);
+                    if (saldo != null) saldo.cantidad = respuesta.saldoRestante;
 
-                    Debug.Log($"[CloudCode] COMPRA EXITOSA ({idCompra}) | 蛅em: {respuesta.itemEntregado} | Saldo restante: {respuesta.saldoRestante} | Repetida: {respuesta.repetida} | OpId: {idOperacion}");
+                    Debug.Log($"[CloudCode] COMPRA EXITOSA ComprarHeroe ({idCompra}) | 脥tem: {respuesta.itemEntregado} | Saldo restante: {respuesta.saldoRestante} | Repetida: {respuesta.repetida} | OpId: {idOperacion}");
                     return true;
                 }
                 else
                 {
-                    Debug.LogWarning($"[CloudCode] COMPRA RECHAZADA ({idCompra}) | Motivo: {respuesta.motivo} | Saldo actual: {respuesta.saldoRestante}");
+                    Debug.LogWarning($"[CloudCode] COMPRA RECHAZADA ({idCompra}) | Motivo: {respuesta.mensaje} | Saldo actual: {respuesta.saldoRestante}");
                     return false;
                 }
             }
@@ -159,16 +160,193 @@ namespace Cloud2026.Services
             _ = RealizarCompra("COMPRA_CAJA_BASICA");
         }
 
-        // --- PRUEBA AUTOM罷ICA DE IDEMPOTENCIA (Figura 4) ---
+        // --- PRUEBA AUTOM脕TICA DE IDEMPOTENCIA (Figura 4) ---
         [ContextMenu("Probar Idempotencia (Mismo idOperacion 2 veces)")]
         public async void ProbarIdempotencia()
         {
+            await ProbarIdempotenciaAsync();
+        }
+
+        public async System.Threading.Tasks.Task ProbarIdempotenciaAsync()
+        {
             string opFija = "OP_TEST_" + Guid.NewGuid().ToString("N").Substring(0, 8);
-            Debug.Log($"[Test Idempotencia] Enviando 1ra petici髇 con idOperacion = {opFija}");
+            Debug.Log($"[Test Idempotencia] Enviando 1ra petici贸n con idOperacion = {opFija}");
             await RealizarCompra("COMPRA_CAJA_BASICA", opFija);
 
-            Debug.Log($"[Test Idempotencia] Reenviando 2da petici髇 con el MISMO idOperacion = {opFija}");
+            Debug.Log($"[Test Idempotencia] Reenviando 2da petici贸n con el MISMO idOperacion = {opFija}");
             await RealizarCompra("COMPRA_CAJA_BASICA", opFija);
+        }
+
+        [ContextMenu("Lab 07/Trampa 1: precio, saldo y playerId falsos")]
+        public async void ProbarManipulacionDeParametros()
+        {
+            await ProbarManipulacionDeParametrosAsync();
+        }
+
+        public async System.Threading.Tasks.Task ProbarManipulacionDeParametrosAsync()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // COMPRA_COLOSO cuesta 40 GEMAS. El saldo inicial es 10, as铆 que
+            // incluso con par谩metros manipulados no se completa la compra.
+            var gemas = Saldos.monedas.Find(x => x.id == "GEMAS");
+            if (gemas != null && gemas.cantidad >= 40)
+            {
+                Debug.LogWarning("[S07 Trampa 1] Prueba omitida: requiere menos de 40 GEMAS para garantizar que no se produzca una compra real.");
+                return;
+            }
+            var parametros = new Dictionary<string, object>
+            {
+                { "idCompra", "COMPRA_COLOSO" },
+                { "idOperacion", "OP_TAMPER_" + Guid.NewGuid().ToString("N") },
+                { "precio", 0 },
+                { "saldo", 999999 },
+                { "playerId", "jugador_ajeno" }
+            };
+            try
+            {
+                var respuesta = await CloudCodeService.Instance.CallModuleEndpointAsync<ResultadoCompraResponse>(
+                    "Tienda", "ComprarHeroe", parametros);
+                Debug.Log($"[S07 Trampa 1] Enviados precio=0/saldo=999999/playerId ajeno; ComprarHeroe decide en servidor: Exito={respuesta.exito}, Mensaje={respuesta.mensaje}");
+            }
+            catch (Exception ex)
+            {
+                Debug.Log($"[S07 Trampa 1] El endpoint rechaz贸 los par谩metros manipulados: {ex.Message}");
+            }
+#else
+            Debug.Log("[S07 Trampa 1] Disponible solo en Editor o Development Build.");
+#endif
+        }
+
+        [ContextMenu("Lab 07/Trampa 2: escribir saldo falso en Default")]
+        public async void ProbarEscrituraDefault()
+        {
+            await ProbarEscrituraDefaultAsync();
+        }
+
+        public async System.Threading.Tasks.Task ProbarEscrituraDefaultAsync()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            try
+            {
+                var falso = new SaldosJugador();
+                falso.monedas.Add(new MonedaSaldo { id = "ORO", cantidad = 999999 });
+                await CloudSaveService.Instance.Data.Player.SaveAsync(
+                    new Dictionary<string, SaveItem> { { "saldos", new SaveItem(falso, null) } });
+                Debug.Log("[S07 Trampa 2] El cliente escribi贸 saldo=999999 en Default; ComprarHeroe solo usa Protected y este dato no es autoritativo.");
+            }
+            catch (Exception ex)
+            {
+                Debug.Log($"[S07 Trampa 2] La escritura en Default fue rechazada: {ex.Message}");
+            }
+#else
+            Debug.Log("[S07 Trampa 2] Disponible solo en Editor o Development Build.");
+#endif
+        }
+
+        [ContextMenu("Lab 07/Trampa 3: intentar escribir saldo en Protected")]
+        public async void ProbarEscrituraProtected()
+        {
+            await ProbarEscrituraProtectedAsync();
+        }
+
+        public async System.Threading.Tasks.Task ProbarEscrituraProtectedAsync()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            try
+            {
+                var falso = new SaldosJugador();
+                falso.monedas.Add(new MonedaSaldo { id = "ORO", cantidad = 999999 });
+                await CloudSaveService.Instance.Data.Player.SaveAsync(
+                    new Dictionary<string, SaveItem> { { "saldos", new SaveItem(falso, null) } },
+                    new Unity.Services.CloudSave.Models.Data.Player.SaveOptions(new ProtectedWriteAttemptOptions()));
+                Debug.LogError("[S07 Trampa 3] La escritura cliente en Protected no fue rechazada; revisar configuraci贸n.");
+            }
+            catch (Exception ex)
+            {
+                Debug.Log($"[S07 Trampa 3] Cloud Save rechaz贸 la escritura cliente en Protected: {ex.Message}");
+            }
+#else
+            Debug.Log("[S07 Trampa 3] Disponible solo en Editor o Development Build.");
+#endif
+        }
+
+        // El SDK oficial no ofrece ProtectedWriteAccessClassOptions; esta prueba env铆a
+        // expl铆citamente AccessClass.Protected y espera el rechazo del servicio.
+        private sealed class ProtectedWriteAttemptOptions : WriteAccessClassOptions
+        {
+            public override AccessClass AccessClass => AccessClass.Protected;
+        }
+
+        public async System.Threading.Tasks.Task EjecutarPruebasLab07Async()
+        {
+            await CargarEconomia();
+            await RegistrarSnapshotProtectedAsync("ANTES");
+
+            var idOperacion = "OP_LAB07_" + Guid.NewGuid().ToString("N");
+            Debug.Log("[S07 Idempotencia] Operaci贸n de prueba: " + idOperacion);
+            var compraInicial = await RealizarCompra("COMPRA_CAJA_BASICA", idOperacion);
+            var saldoPrimera = SaldoOroActual();
+            var itemsPrimera = ContarItems();
+            Debug.Log("[S07 Aserci贸n compra] " + (compraInicial ? "PASS: compra aceptada." : "FAIL: compra rechazada."));
+
+            var compraRepetida = await RealizarCompra("COMPRA_CAJA_BASICA", idOperacion);
+            var saldoReintento = SaldoOroActual();
+            var itemsReintento = ContarItems();
+            var idempotenciaCorrecta = compraRepetida && saldoPrimera == saldoReintento && itemsPrimera == itemsReintento;
+            Debug.Log("[S07 Aserci贸n idempotencia] " + (idempotenciaCorrecta
+                ? "PASS: el mismo idOperacion no volvi贸 a cobrar ni duplic贸 la entrega."
+                : "FAIL: el reintento alter贸 saldo o inventario."));
+
+            var gemasAntesRechazo = SaldoMonedaActual("GEMAS");
+            var compraInsuficiente = await RealizarCompra("COMPRA_COLOSO", "OP_INSUF_" + Guid.NewGuid().ToString("N"));
+            var rechazoCorrecto = !compraInsuficiente && gemasAntesRechazo == SaldoMonedaActual("GEMAS");
+            Debug.Log("[S07 Aserci贸n fondos insuficientes] " + (rechazoCorrecto
+                ? "PASS: compra rechazada sin alterar el saldo."
+                : "FAIL: rechazo inesperado o cambio de saldo."));
+
+            await ProbarManipulacionDeParametrosAsync();
+            await ProbarEscrituraDefaultAsync();
+            await ProbarEscrituraProtectedAsync();
+            await RegistrarSnapshotProtectedAsync("DESPU脡S");
+            Debug.Log("[S07 Pruebas] Secuencia completada. Revisa los resultados PASS/FAIL y la pesta帽a Protected.");
+        }
+
+        private int SaldoOroActual()
+        {
+            return SaldoMonedaActual("ORO");
+        }
+
+        private int SaldoMonedaActual(string monedaId)
+        {
+            var moneda = Saldos?.monedas?.Find(x => x.id == monedaId);
+            return moneda == null ? -1 : moneda.cantidad;
+        }
+
+        private int ContarItems()
+        {
+            return (Inventario?.heroes?.Count ?? 0) + (Inventario?.objetos?.Count ?? 0);
+        }
+
+        private async System.Threading.Tasks.Task RegistrarSnapshotProtectedAsync(string momento)
+        {
+            try
+            {
+                var llaves = new HashSet<string> { "saldos", "inventario", "operaciones" };
+                var datos = await CloudSaveService.Instance.Data.Player.LoadAsync(
+                    llaves, new LoadOptions(new ProtectedReadAccessClassOptions()));
+                Debug.Log("[S07 Protected " + momento + "]");
+                foreach (var llave in llaves)
+                {
+                    if (datos.TryGetValue(llave, out var item))
+                        Debug.Log("[S07 Protected " + momento + "] " + llave + "=" + item.Value.GetAsString());
+                    else
+                        Debug.Log("[S07 Protected " + momento + "] " + llave + "=(sin inicializar)");
+                }
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError("[S07 Protected " + momento + "] No se pudo leer Protected: " + ex.Message);
+            }
         }
     }
 }

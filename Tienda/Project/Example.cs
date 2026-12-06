@@ -129,6 +129,8 @@ public class TiendaModule
         if (string.IsNullOrWhiteSpace(idCompra) || string.IsNullOrWhiteSpace(idOperacion))
             return Rechazo("Faltan idCompra o idOperacion.");
 
+        try
+        {
         var catalogo = await LeerCatalogoAsync(context);
         var compra = catalogo.Compras.FirstOrDefault(c => c.Id == idCompra);
         if (compra == null)
@@ -195,6 +197,17 @@ public class TiendaModule
             Moneda = compra.CuestaMoneda,
             SaldoRestante = moneda.Cantidad
         };
+        }
+        catch (ApiException ex)
+        {
+            _logger.LogError(ex, "Error de Cloud Code/UGS en ComprarHeroe para jugador {PlayerId}", playerId);
+            return Rechazo("Error UGS en ComprarHeroe: " + ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error no controlado en ComprarHeroe para jugador {PlayerId}", playerId);
+            return Rechazo("No se pudo completar la compra por un error interno. Inténtalo de nuevo.");
+        }
     }
 
     private async Task<CatalogoEconomia> LeerCatalogoAsync(IExecutionContext context)
@@ -210,10 +223,60 @@ public class TiendaModule
         var settings = resp.Data?.Configs?.Settings;
         if (settings != null && settings.TryGetValue(LlaveCatalogo, out var valor) && valor != null)
         {
-            var json = valor is string s ? s : JsonSerializer.Serialize(valor);
-            return JsonSerializer.Deserialize<CatalogoEconomia>(json, JsonOpts) ?? new CatalogoEconomia();
+            var json = valor switch
+            {
+                string s => s,
+                JsonElement element => element.GetRawText(),
+                JsonDocument document => document.RootElement.GetRawText(),
+                _ => valor.ToString() ?? JsonSerializer.Serialize(valor)
+            };
+            // Remote Config may expose nested settings as JsonElement values. Parse the
+            // catalog field by field so the server accepts both string and object forms.
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind == JsonValueKind.String)
+            {
+                using var nested = JsonDocument.Parse(root.GetString() ?? "{}");
+                return LeerCatalogoJson(nested.RootElement);
+            }
+            return LeerCatalogoJson(root);
         }
         return new CatalogoEconomia();
+    }
+
+    private static CatalogoEconomia LeerCatalogoJson(JsonElement root)
+    {
+        var catalogo = new CatalogoEconomia();
+        if (root.ValueKind != JsonValueKind.Object) return catalogo;
+
+        if (root.TryGetProperty("monedas", out var monedas) && monedas.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in monedas.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object) continue;
+                catalogo.Monedas.Add(new MonedaCatalogo
+                {
+                    Id = item.TryGetProperty("id", out var id) ? id.GetString() ?? "" : "",
+                    Inicial = item.TryGetProperty("inicial", out var inicial) && inicial.TryGetInt32(out var cantidad) ? cantidad : 0
+                });
+            }
+        }
+
+        if (root.TryGetProperty("compras", out var compras) && compras.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in compras.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object) continue;
+                catalogo.Compras.Add(new CompraCatalogo
+                {
+                    Id = item.TryGetProperty("id", out var id) ? id.GetString() ?? "" : "",
+                    CuestaMoneda = item.TryGetProperty("cuestaMoneda", out var moneda) ? moneda.GetString() ?? "" : "",
+                    CuestaCantidad = item.TryGetProperty("cuestaCantidad", out var costo) && costo.TryGetInt32(out var cantidad) ? cantidad : 0,
+                    EntregaItem = item.TryGetProperty("entregaItem", out var entrega) ? entrega.GetString() ?? "" : ""
+                });
+            }
+        }
+        return catalogo;
     }
 
     private async Task<EstadoProtegido> LeerOInicializarEstadoProtegidoAsync(
@@ -237,20 +300,10 @@ public class TiendaModule
 
         if (itemSaldos?.Value == null)
         {
-            var defResp = await _api.CloudSaveData.GetItemsAsync(
-                context, context.ServiceToken, context.ProjectId, playerId,
-                new List<string> { LlaveSaldos, LlaveInventario });
-
-            var defItems = defResp.Data?.Results ?? new List<Item>();
-            var defSaldos = defItems.FirstOrDefault(i => i.Key == LlaveSaldos);
-            var defInv = defItems.FirstOrDefault(i => i.Key == LlaveInventario);
-
-            estado.Saldos = defSaldos?.Value != null
-                ? Deserializar<SaldosJugador>(defSaldos.Value) ?? CrearSaldosIniciales(catalogo)
-                : CrearSaldosIniciales(catalogo);
-
-            if (defInv?.Value != null)
-                estado.Inventario = Deserializar<InventarioJugador>(defInv.Value) ?? new InventarioJugador();
+            // Never seed Protected from client-writable Default data. The first
+            // authoritative state comes from the server catalog only.
+            estado.Saldos = CrearSaldosIniciales(catalogo);
+            estado.Inventario = new InventarioJugador();
 
             var initBatch = new SetItemBatchBody(new List<SetItemBody>
             {
@@ -290,7 +343,13 @@ public class TiendaModule
 
     private static T? Deserializar<T>(object valor)
     {
-        var json = valor is string s ? s : JsonSerializer.Serialize(valor);
+        var json = valor switch
+        {
+            string s => s,
+            JsonElement element => element.GetRawText(),
+            JsonDocument document => document.RootElement.GetRawText(),
+            _ => valor.ToString() ?? JsonSerializer.Serialize(valor)
+        };
         return JsonSerializer.Deserialize<T>(json, JsonOpts);
     }
 
