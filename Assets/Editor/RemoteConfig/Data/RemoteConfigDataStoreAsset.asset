@@ -12,117 +12,117 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 469c24fdb3bd6431b92cc1465bd9166b, type: 3}
   m_Name: RemoteConfigDataStoreAsset
   m_EditorClassIdentifier: Unity.RemoteConfig.Editor::Unity.RemoteConfig.Editor.RemoteConfigDataStore
-  _rsKeyList: "[\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\": \"2677b4e4-93a6-4987-b763-0c5652bfebee\"\r\n   
-    },\r\n    \"rs\": {\r\n      \"key\": \"defensa_base\",\r\n      \"type\": \"int\",\r\n     
+  _rsKeyList: "[\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\": \"7d0a2ca3-2693-4935-8407-74bbf3e3181b\"\r\n
+    },\r\n    \"rs\": {\r\n      \"key\": \"defensa_base\",\r\n      \"type\": \"int\",\r\n
     \"value\": 5\r\n    }\r\n  },\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\":
-    \"b8eecab2-8a9a-4947-8c75-3b8eb723c5a7\"\r\n    },\r\n    \"rs\": {\r\n     
+    \"ffa20e37-c349-4499-8e87-ae15c2680095\"\r\n    },\r\n    \"rs\": {\r\n
     \"key\": \"tabla_heroes\",\r\n      \"type\": \"json\",\r\n      \"schemaId\":
-    null,\r\n      \"value\": {\r\n        \"heroes\": [\r\n          {\r\n           
-    \"ataque\": 12,\r\n            \"defensa\": 9,\r\n            \"vida\": 140,\r\n           
-    \"id\": \"guerrero\",\r\n            \"velocidad\": 8\r\n          },\r\n         
-    {\r\n            \"ataque\": 17,\r\n            \"defensa\": 4,\r\n           
+    null,\r\n      \"value\": {\r\n        \"heroes\": [\r\n          {\r\n
+    \"ataque\": 12,\r\n            \"defensa\": 9,\r\n            \"vida\": 140,\r\n
+    \"id\": \"guerrero\",\r\n            \"velocidad\": 8\r\n          },\r\n
+    {\r\n            \"ataque\": 17,\r\n            \"defensa\": 4,\r\n
     \"vida\": 90,\r\n            \"id\": \"arquera\",\r\n            \"velocidad\":
-    9\r\n          },\r\n          {\r\n            \"ataque\": 21,\r\n           
-    \"defensa\": 3,\r\n            \"vida\": 80,\r\n            \"id\": \"mago\",\r\n           
-    \"velocidad\": 7\r\n          }\r\n        ]\r\n      }\r\n    }\r\n  },\r\n 
-    {\r\n    \"metadata\": {\r\n      \"entityId\": \"3851e71a-8ced-47d0-8cb7-d9041db531a9\"\r\n   
-    },\r\n    \"rs\": {\r\n      \"key\": \"multiplicador_dificultad\",\r\n     
+    9\r\n          },\r\n          {\r\n            \"ataque\": 21,\r\n
+    \"defensa\": 3,\r\n            \"vida\": 80,\r\n            \"id\": \"mago\",\r\n
+    \"velocidad\": 7\r\n          }\r\n        ]\r\n      }\r\n    }\r\n  },\r\n
+    {\r\n    \"metadata\": {\r\n      \"entityId\": \"940dec1a-3a49-47fc-9629-7bdcef4768fa\"\r\n
+    },\r\n    \"rs\": {\r\n      \"key\": \"multiplicador_dificultad\",\r\n
     \"type\": \"float\",\r\n      \"value\": 1.0\r\n    }\r\n  },\r\n  {\r\n    \"metadata\":
-    {\r\n      \"entityId\": \"8e56b85a-fa2e-42e4-9242-f2758b27cbf2\"\r\n    },\r\n   
-    \"rs\": {\r\n      \"key\": \"catalogo_economia\",\r\n      \"type\": \"json\",\r\n     
-    \"schemaId\": null,\r\n      \"value\": {\r\n        \"items\": [\r\n         
-    {\r\n            \"nombre\": \"Guerrero\",\r\n            \"rareza\": \"comun\",\r\n           
-    \"apilable\": false,\r\n            \"id\": \"HEROE_GUERRERO\"\r\n          },\r\n         
-    {\r\n            \"nombre\": \"Arquera\",\r\n            \"rareza\": \"comun\",\r\n           
-    \"apilable\": false,\r\n            \"id\": \"HEROE_ARQUERA\"\r\n          },\r\n         
-    {\r\n            \"nombre\": \"Mago\",\r\n            \"rareza\": \"raro\",\r\n           
-    \"apilable\": false,\r\n            \"id\": \"HEROE_MAGO\"\r\n          },\r\n         
-    {\r\n            \"nombre\": \"Sanadora\",\r\n            \"rareza\": \"raro\",\r\n           
-    \"apilable\": false,\r\n            \"id\": \"HEROE_SANADORA\"\r\n          },\r\n         
-    {\r\n            \"nombre\": \"Coloso\",\r\n            \"rareza\": \"epico\",\r\n           
-    \"apilable\": false,\r\n            \"id\": \"HEROE_COLOSO\"\r\n          },\r\n         
-    {\r\n            \"nombre\": \"Caja b\xE1sica\",\r\n            \"rareza\": \"comun\",\r\n           
-    \"apilable\": true,\r\n            \"id\": \"CAJA_BASICA\"\r\n          }\r\n       
+    {\r\n      \"entityId\": \"512d774b-dd67-42b4-a13a-e32ab8ab4fc9\"\r\n    },\r\n
+    \"rs\": {\r\n      \"key\": \"catalogo_economia\",\r\n      \"type\": \"json\",\r\n
+    \"schemaId\": null,\r\n      \"value\": {\r\n        \"items\": [\r\n
+    {\r\n            \"nombre\": \"Guerrero\",\r\n            \"rareza\": \"comun\",\r\n
+    \"apilable\": false,\r\n            \"id\": \"HEROE_GUERRERO\"\r\n          },\r\n
+    {\r\n            \"nombre\": \"Arquera\",\r\n            \"rareza\": \"comun\",\r\n
+    \"apilable\": false,\r\n            \"id\": \"HEROE_ARQUERA\"\r\n          },\r\n
+    {\r\n            \"nombre\": \"Mago\",\r\n            \"rareza\": \"raro\",\r\n
+    \"apilable\": false,\r\n            \"id\": \"HEROE_MAGO\"\r\n          },\r\n
+    {\r\n            \"nombre\": \"Sanadora\",\r\n            \"rareza\": \"raro\",\r\n
+    \"apilable\": false,\r\n            \"id\": \"HEROE_SANADORA\"\r\n          },\r\n
+    {\r\n            \"nombre\": \"Coloso\",\r\n            \"rareza\": \"epico\",\r\n
+    \"apilable\": false,\r\n            \"id\": \"HEROE_COLOSO\"\r\n          },\r\n
+    {\r\n            \"nombre\": \"Caja b\xE1sica\",\r\n            \"rareza\": \"comun\",\r\n
+    \"apilable\": true,\r\n            \"id\": \"CAJA_BASICA\"\r\n          }\r\n
     ],\r\n        \"compras\": [\r\n          {\r\n            \"entregaCantidad\":
     1,\r\n            \"entregaItem\": \"HEROE_GUERRERO\",\r\n            \"cuestaMoneda\":
     \"ORO\",\r\n            \"id\": \"COMPRA_GUERRERO\",\r\n            \"cuestaCantidad\":
-    500\r\n          },\r\n          {\r\n            \"entregaCantidad\": 1,\r\n           
-    \"entregaItem\": \"HEROE_MAGO\",\r\n            \"cuestaMoneda\": \"ORO\",\r\n           
-    \"id\": \"COMPRA_MAGO\",\r\n            \"cuestaCantidad\": 1200\r\n         
+    500\r\n          },\r\n          {\r\n            \"entregaCantidad\": 1,\r\n
+    \"entregaItem\": \"HEROE_MAGO\",\r\n            \"cuestaMoneda\": \"ORO\",\r\n
+    \"id\": \"COMPRA_MAGO\",\r\n            \"cuestaCantidad\": 1200\r\n
     },\r\n          {\r\n            \"entregaCantidad\": 1,\r\n            \"entregaItem\":
-    \"HEROE_COLOSO\",\r\n            \"cuestaMoneda\": \"GEMAS\",\r\n           
-    \"id\": \"COMPRA_COLOSO\",\r\n            \"cuestaCantidad\": 40\r\n         
+    \"HEROE_COLOSO\",\r\n            \"cuestaMoneda\": \"GEMAS\",\r\n
+    \"id\": \"COMPRA_COLOSO\",\r\n            \"cuestaCantidad\": 40\r\n
     },\r\n          {\r\n            \"entregaCantidad\": 1,\r\n            \"entregaItem\":
     \"CAJA_BASICA\",\r\n            \"cuestaMoneda\": \"ORO\",\r\n            \"id\":
-    \"COMPRA_CAJA_BASICA\",\r\n            \"cuestaCantidad\": 100\r\n          }\r\n       
-    ],\r\n        \"version\": 1,\r\n        \"monedas\": [\r\n          {\r\n           
+    \"COMPRA_CAJA_BASICA\",\r\n            \"cuestaCantidad\": 100\r\n          }\r\n
+    ],\r\n        \"version\": 1,\r\n        \"monedas\": [\r\n          {\r\n
     \"nombre\": \"Oro\",\r\n            \"inicial\": 500,\r\n            \"tope\":
-    999999,\r\n            \"tipo\": \"blanda\",\r\n            \"id\": \"ORO\"\r\n         
+    999999,\r\n            \"tipo\": \"blanda\",\r\n            \"id\": \"ORO\"\r\n
     },\r\n          {\r\n            \"nombre\": \"Gemas\",\r\n            \"inicial\":
-    10,\r\n            \"tope\": 999999,\r\n            \"tipo\": \"dura\",\r\n           
-    \"id\": \"GEMAS\"\r\n          }\r\n        ]\r\n      }\r\n    }\r\n  },\r\n 
-    {\r\n    \"metadata\": {\r\n      \"entityId\": \"9745f6bd-dd4e-48e3-ab3f-a46459dccfca\"\r\n   
-    },\r\n    \"rs\": {\r\n      \"key\": \"ataque_base\",\r\n      \"type\": \"int\",\r\n     
+    10,\r\n            \"tope\": 999999,\r\n            \"tipo\": \"dura\",\r\n
+    \"id\": \"GEMAS\"\r\n          }\r\n        ]\r\n      }\r\n    }\r\n  },\r\n
+    {\r\n    \"metadata\": {\r\n      \"entityId\": \"d1e2606c-6f5f-48db-a4ce-da6f3a8b4def\"\r\n
+    },\r\n    \"rs\": {\r\n      \"key\": \"ataque_base\",\r\n      \"type\": \"int\",\r\n
     \"value\": 10\r\n    }\r\n  },\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\":
-    \"425c7436-3de6-4047-9664-474f9ab9d63a\"\r\n    },\r\n    \"rs\": {\r\n     
-    \"key\": \"vida_base\",\r\n      \"type\": \"int\",\r\n      \"value\": 100\r\n   
+    \"1447e84c-8763-445b-abd5-66a499abf16a\"\r\n    },\r\n    \"rs\": {\r\n
+    \"key\": \"vida_base\",\r\n      \"type\": \"int\",\r\n      \"value\": 100\r\n
     }\r\n  }\r\n]"
-  _rsLastCachedKeyList: "[\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\": \"2677b4e4-93a6-4987-b763-0c5652bfebee\"\r\n   
-    },\r\n    \"rs\": {\r\n      \"key\": \"defensa_base\",\r\n      \"type\": \"int\",\r\n     
+  _rsLastCachedKeyList: "[\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\": \"7d0a2ca3-2693-4935-8407-74bbf3e3181b\"\r\n
+    },\r\n    \"rs\": {\r\n      \"key\": \"defensa_base\",\r\n      \"type\": \"int\",\r\n
     \"value\": 5\r\n    }\r\n  },\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\":
-    \"b8eecab2-8a9a-4947-8c75-3b8eb723c5a7\"\r\n    },\r\n    \"rs\": {\r\n     
+    \"ffa20e37-c349-4499-8e87-ae15c2680095\"\r\n    },\r\n    \"rs\": {\r\n
     \"key\": \"tabla_heroes\",\r\n      \"type\": \"json\",\r\n      \"schemaId\":
-    null,\r\n      \"value\": {\r\n        \"heroes\": [\r\n          {\r\n           
-    \"ataque\": 12,\r\n            \"defensa\": 9,\r\n            \"vida\": 140,\r\n           
-    \"id\": \"guerrero\",\r\n            \"velocidad\": 8\r\n          },\r\n         
-    {\r\n            \"ataque\": 17,\r\n            \"defensa\": 4,\r\n           
+    null,\r\n      \"value\": {\r\n        \"heroes\": [\r\n          {\r\n
+    \"ataque\": 12,\r\n            \"defensa\": 9,\r\n            \"vida\": 140,\r\n
+    \"id\": \"guerrero\",\r\n            \"velocidad\": 8\r\n          },\r\n
+    {\r\n            \"ataque\": 17,\r\n            \"defensa\": 4,\r\n
     \"vida\": 90,\r\n            \"id\": \"arquera\",\r\n            \"velocidad\":
-    9\r\n          },\r\n          {\r\n            \"ataque\": 21,\r\n           
-    \"defensa\": 3,\r\n            \"vida\": 80,\r\n            \"id\": \"mago\",\r\n           
-    \"velocidad\": 7\r\n          }\r\n        ]\r\n      }\r\n    }\r\n  },\r\n 
-    {\r\n    \"metadata\": {\r\n      \"entityId\": \"3851e71a-8ced-47d0-8cb7-d9041db531a9\"\r\n   
-    },\r\n    \"rs\": {\r\n      \"key\": \"multiplicador_dificultad\",\r\n     
+    9\r\n          },\r\n          {\r\n            \"ataque\": 21,\r\n
+    \"defensa\": 3,\r\n            \"vida\": 80,\r\n            \"id\": \"mago\",\r\n
+    \"velocidad\": 7\r\n          }\r\n        ]\r\n      }\r\n    }\r\n  },\r\n
+    {\r\n    \"metadata\": {\r\n      \"entityId\": \"940dec1a-3a49-47fc-9629-7bdcef4768fa\"\r\n
+    },\r\n    \"rs\": {\r\n      \"key\": \"multiplicador_dificultad\",\r\n
     \"type\": \"float\",\r\n      \"value\": 1.0\r\n    }\r\n  },\r\n  {\r\n    \"metadata\":
-    {\r\n      \"entityId\": \"8e56b85a-fa2e-42e4-9242-f2758b27cbf2\"\r\n    },\r\n   
-    \"rs\": {\r\n      \"key\": \"catalogo_economia\",\r\n      \"type\": \"json\",\r\n     
-    \"schemaId\": null,\r\n      \"value\": {\r\n        \"items\": [\r\n         
-    {\r\n            \"nombre\": \"Guerrero\",\r\n            \"rareza\": \"comun\",\r\n           
-    \"apilable\": false,\r\n            \"id\": \"HEROE_GUERRERO\"\r\n          },\r\n         
-    {\r\n            \"nombre\": \"Arquera\",\r\n            \"rareza\": \"comun\",\r\n           
-    \"apilable\": false,\r\n            \"id\": \"HEROE_ARQUERA\"\r\n          },\r\n         
-    {\r\n            \"nombre\": \"Mago\",\r\n            \"rareza\": \"raro\",\r\n           
-    \"apilable\": false,\r\n            \"id\": \"HEROE_MAGO\"\r\n          },\r\n         
-    {\r\n            \"nombre\": \"Sanadora\",\r\n            \"rareza\": \"raro\",\r\n           
-    \"apilable\": false,\r\n            \"id\": \"HEROE_SANADORA\"\r\n          },\r\n         
-    {\r\n            \"nombre\": \"Coloso\",\r\n            \"rareza\": \"epico\",\r\n           
-    \"apilable\": false,\r\n            \"id\": \"HEROE_COLOSO\"\r\n          },\r\n         
-    {\r\n            \"nombre\": \"Caja b\xE1sica\",\r\n            \"rareza\": \"comun\",\r\n           
-    \"apilable\": true,\r\n            \"id\": \"CAJA_BASICA\"\r\n          }\r\n       
+    {\r\n      \"entityId\": \"512d774b-dd67-42b4-a13a-e32ab8ab4fc9\"\r\n    },\r\n
+    \"rs\": {\r\n      \"key\": \"catalogo_economia\",\r\n      \"type\": \"json\",\r\n
+    \"schemaId\": null,\r\n      \"value\": {\r\n        \"items\": [\r\n
+    {\r\n            \"nombre\": \"Guerrero\",\r\n            \"rareza\": \"comun\",\r\n
+    \"apilable\": false,\r\n            \"id\": \"HEROE_GUERRERO\"\r\n          },\r\n
+    {\r\n            \"nombre\": \"Arquera\",\r\n            \"rareza\": \"comun\",\r\n
+    \"apilable\": false,\r\n            \"id\": \"HEROE_ARQUERA\"\r\n          },\r\n
+    {\r\n            \"nombre\": \"Mago\",\r\n            \"rareza\": \"raro\",\r\n
+    \"apilable\": false,\r\n            \"id\": \"HEROE_MAGO\"\r\n          },\r\n
+    {\r\n            \"nombre\": \"Sanadora\",\r\n            \"rareza\": \"raro\",\r\n
+    \"apilable\": false,\r\n            \"id\": \"HEROE_SANADORA\"\r\n          },\r\n
+    {\r\n            \"nombre\": \"Coloso\",\r\n            \"rareza\": \"epico\",\r\n
+    \"apilable\": false,\r\n            \"id\": \"HEROE_COLOSO\"\r\n          },\r\n
+    {\r\n            \"nombre\": \"Caja b\xE1sica\",\r\n            \"rareza\": \"comun\",\r\n
+    \"apilable\": true,\r\n            \"id\": \"CAJA_BASICA\"\r\n          }\r\n
     ],\r\n        \"compras\": [\r\n          {\r\n            \"entregaCantidad\":
     1,\r\n            \"entregaItem\": \"HEROE_GUERRERO\",\r\n            \"cuestaMoneda\":
     \"ORO\",\r\n            \"id\": \"COMPRA_GUERRERO\",\r\n            \"cuestaCantidad\":
-    500\r\n          },\r\n          {\r\n            \"entregaCantidad\": 1,\r\n           
-    \"entregaItem\": \"HEROE_MAGO\",\r\n            \"cuestaMoneda\": \"ORO\",\r\n           
-    \"id\": \"COMPRA_MAGO\",\r\n            \"cuestaCantidad\": 1200\r\n         
+    500\r\n          },\r\n          {\r\n            \"entregaCantidad\": 1,\r\n
+    \"entregaItem\": \"HEROE_MAGO\",\r\n            \"cuestaMoneda\": \"ORO\",\r\n
+    \"id\": \"COMPRA_MAGO\",\r\n            \"cuestaCantidad\": 1200\r\n
     },\r\n          {\r\n            \"entregaCantidad\": 1,\r\n            \"entregaItem\":
-    \"HEROE_COLOSO\",\r\n            \"cuestaMoneda\": \"GEMAS\",\r\n           
-    \"id\": \"COMPRA_COLOSO\",\r\n            \"cuestaCantidad\": 40\r\n         
+    \"HEROE_COLOSO\",\r\n            \"cuestaMoneda\": \"GEMAS\",\r\n
+    \"id\": \"COMPRA_COLOSO\",\r\n            \"cuestaCantidad\": 40\r\n
     },\r\n          {\r\n            \"entregaCantidad\": 1,\r\n            \"entregaItem\":
     \"CAJA_BASICA\",\r\n            \"cuestaMoneda\": \"ORO\",\r\n            \"id\":
-    \"COMPRA_CAJA_BASICA\",\r\n            \"cuestaCantidad\": 100\r\n          }\r\n       
-    ],\r\n        \"version\": 1,\r\n        \"monedas\": [\r\n          {\r\n           
+    \"COMPRA_CAJA_BASICA\",\r\n            \"cuestaCantidad\": 100\r\n          }\r\n
+    ],\r\n        \"version\": 1,\r\n        \"monedas\": [\r\n          {\r\n
     \"nombre\": \"Oro\",\r\n            \"inicial\": 500,\r\n            \"tope\":
-    999999,\r\n            \"tipo\": \"blanda\",\r\n            \"id\": \"ORO\"\r\n         
+    999999,\r\n            \"tipo\": \"blanda\",\r\n            \"id\": \"ORO\"\r\n
     },\r\n          {\r\n            \"nombre\": \"Gemas\",\r\n            \"inicial\":
-    10,\r\n            \"tope\": 999999,\r\n            \"tipo\": \"dura\",\r\n           
-    \"id\": \"GEMAS\"\r\n          }\r\n        ]\r\n      }\r\n    }\r\n  },\r\n 
-    {\r\n    \"metadata\": {\r\n      \"entityId\": \"9745f6bd-dd4e-48e3-ab3f-a46459dccfca\"\r\n   
-    },\r\n    \"rs\": {\r\n      \"key\": \"ataque_base\",\r\n      \"type\": \"int\",\r\n     
+    10,\r\n            \"tope\": 999999,\r\n            \"tipo\": \"dura\",\r\n
+    \"id\": \"GEMAS\"\r\n          }\r\n        ]\r\n      }\r\n    }\r\n  },\r\n
+    {\r\n    \"metadata\": {\r\n      \"entityId\": \"d1e2606c-6f5f-48db-a4ce-da6f3a8b4def\"\r\n
+    },\r\n    \"rs\": {\r\n      \"key\": \"ataque_base\",\r\n      \"type\": \"int\",\r\n
     \"value\": 10\r\n    }\r\n  },\r\n  {\r\n    \"metadata\": {\r\n      \"entityId\":
-    \"425c7436-3de6-4047-9664-474f9ab9d63a\"\r\n    },\r\n    \"rs\": {\r\n     
-    \"key\": \"vida_base\",\r\n      \"type\": \"int\",\r\n      \"value\": 100\r\n   
+    \"1447e84c-8763-445b-abd5-66a499abf16a\"\r\n    },\r\n    \"rs\": {\r\n
+    \"key\": \"vida_base\",\r\n      \"type\": \"int\",\r\n      \"value\": 100\r\n
     }\r\n  }\r\n]"
-  _environments: "[\r\n  {\r\n    \"projectId\": \"36b961a8-cdb2-4d4c-b8dc-53a7d76695c5\",\r\n   
-    \"name\": \"production\",\r\n    \"id\": \"8f8eb6c9-780f-4f4c-94a6-600bfdd97d56\",\r\n   
+  _environments: "[\r\n  {\r\n    \"projectId\": \"36b961a8-cdb2-4d4c-b8dc-53a7d76695c5\",\r\n
+    \"name\": \"production\",\r\n    \"id\": \"8f8eb6c9-780f-4f4c-94a6-600bfdd97d56\",\r\n
     \"isDefault\": true,\r\n    \"createdAt\": \"2026-12-02T00:35:41Z\",\r\n    \"updatedAt\":
     \"2026-12-02T00:35:41Z\"\r\n  }\r\n]"
