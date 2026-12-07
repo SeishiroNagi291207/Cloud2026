@@ -9,6 +9,13 @@ using CloudCodeSdk = Unity.Services.CloudCode.CloudCodeService;
 namespace Cloud2026.Services
 {
     [Serializable]
+    public sealed class ConfiguracionBonusBienvenidaDto
+    {
+        public string moneda = string.Empty;
+        public int cantidad;
+    }
+
+    [Serializable]
     public sealed class VistaEventoDto
     {
         public bool activo;
@@ -20,6 +27,7 @@ namespace Cloud2026.Services
         public long segundosRestantes;
         public string horaServidorUtc = string.Empty;
         public bool nuevo;
+        public ConfiguracionBonusBienvenidaDto bonusBienvenida = new ConfiguracionBonusBienvenidaDto(); // nested Remote Config DTO
     }
 
     [Serializable]

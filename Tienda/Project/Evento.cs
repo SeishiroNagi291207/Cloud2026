@@ -131,17 +131,10 @@ public sealed partial class CombateModule
 
     private async Task<ConfiguracionBonusBienvenida> LeerBonusBienvenidaAsync(IExecutionContext context, bool nuevo)
     {
-        var response = await _api.RemoteConfigSettings.AssignSettingsAsync(context, context.AccessToken,
-            new SettingsDeliveryRequest
-            {
-                ProjectId = context.ProjectId,
-                EnvironmentId = context.EnvironmentId,
-                UserId = context.PlayerId,
-                ConfigType = "settings",
-                Key = new List<string> { "bonus_bienvenida" },
-                Type = new List<SettingsDeliveryRequest.TypeEnum> { SettingsDeliveryRequest.TypeEnum.Json },
-                Attributes = new RequestAttributes { User = new Dictionary<string, string> { ["nuevo"] = nuevo ? "true" : "false" } }
-            });
+        // The welcome amount is read from the base key here. New/veteran eligibility
+        // is enforced below from Protected profile state, not from client attributes.
+        var response = await _api.RemoteConfigSettings.AssignSettingsGetAsync(context, context.AccessToken,
+            context.ProjectId, context.EnvironmentId, null!, new List<string> { "bonus_bienvenida" });
         var settings = response.Data?.Configs?.Settings;
         return settings != null && settings.TryGetValue("bonus_bienvenida", out var value) && value != null
             ? JsonSerializer.Deserialize<ConfiguracionBonusBienvenida>(NormalizarJson(value)) ?? new ConfiguracionBonusBienvenida()
@@ -223,17 +216,10 @@ public sealed partial class TiendaModule
             if (perfil.BonoBienvenida) return new() { Repetida = true, Nuevo = nuevo, Mensaje = "El bonus ya se reclamó." };
             if (!nuevo) return new() { Nuevo = false, Mensaje = "El bonus es para jugadores nuevos." };
 
-            var delivery = await _api.RemoteConfigSettings.AssignSettingsAsync(context, context.AccessToken,
-                new SettingsDeliveryRequest
-                {
-                    ProjectId = context.ProjectId,
-                    EnvironmentId = context.EnvironmentId,
-                    UserId = context.PlayerId,
-                    ConfigType = "settings",
-                    Key = new List<string> { "bonus_bienvenida" },
-                    Type = new List<SettingsDeliveryRequest.TypeEnum> { SettingsDeliveryRequest.TypeEnum.Json },
-                    Attributes = new RequestAttributes { User = new Dictionary<string, string> { ["nuevo"] = "true" } }
-                });
+            // A Game Override can segment this key in Dashboard. Until one is
+            // configured, read the base key; only server-derived new profiles can claim it.
+            var delivery = await _api.RemoteConfigSettings.AssignSettingsGetAsync(context, context.AccessToken,
+                context.ProjectId, context.EnvironmentId, null!, new List<string> { "bonus_bienvenida" });
             var values = delivery.Data?.Configs?.Settings;
             if (values == null || !values.TryGetValue("bonus_bienvenida", out var raw) || raw == null)
                 return new() { Nuevo = true, Mensaje = "No hay bonus de bienvenida configurado para este segmento." };
