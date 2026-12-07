@@ -31,6 +31,7 @@ namespace Cloud2026.Core
 
         [SerializeField] private UGSRemoteConfigService remoteConfigService;
         [SerializeField] private UGSEconomiaService economiaService;
+        [SerializeField] private Telemetria telemetria;
 
         [Tooltip("Si es true, intenta realizar login anónimo automático tras inicializar.")]
         [SerializeField] private bool autoLoginAnonymous = false;
@@ -61,6 +62,7 @@ namespace Cloud2026.Core
             }
 
             EnsureServicesAssigned();
+            authService.OnSignedIn += OnSignedIn;
         }
 
         private async void Start()
@@ -75,6 +77,8 @@ namespace Cloud2026.Core
                 {
                     await authService.SignInAnonymouslyAsync();
                 }
+
+                if (authService.IsSignedIn) OnSignedIn(authService.PlayerId);
 
                 if (remoteConfigService != null && authService.IsSignedIn)
                 {
@@ -97,6 +101,15 @@ namespace Cloud2026.Core
             cloudSaveService = EnsureComponent(cloudSaveService);
             remoteConfigService = EnsureComponent(remoteConfigService);
             economiaService = EnsureComponent(economiaService);
+            telemetria = EnsureComponent(telemetria);
+        }
+
+        private void OnSignedIn(string _) => telemetria?.PrepararSesion();
+
+        private void OnDestroy()
+        {
+            if (authService != null) authService.OnSignedIn -= OnSignedIn;
+            if (Instance == this) Instance = null;
         }
 
         /// <summary>

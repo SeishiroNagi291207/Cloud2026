@@ -73,6 +73,9 @@ namespace Cloud2026.Services
                 var result = await CloudCodeSdk.Instance.CallModuleEndpointAsync<ResultadoDesbloqueoNodoDto>(
                     "Tienda", "DesbloquearNodo", new Dictionary<string, object> { { "idNodo", idNodo } });
                 Debug.Log($"[S10] DesbloquearNodo({idNodo}): éxito={result?.exito}, repetida={result?.repetida}, {result?.mensaje}");
+                if (result != null && result.exito && !result.repetida)
+                    Telemetria.Instancia?.Registrar(Eventos.NodoDesbloqueado,
+                        new Dictionary<string, object> { { "nodo", idNodo } });
                 return result;
             }
             catch (CloudCodeException ex)

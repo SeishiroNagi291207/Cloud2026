@@ -28,6 +28,7 @@ public sealed class RivalNpc
     [JsonPropertyName("nombre")] public string Nombre { get; set; } = "";
     [JsonPropertyName("premioOro")] public int PremioOro { get; set; }
     [JsonPropertyName("trofeos")] public int Trofeos { get; set; }
+    [JsonPropertyName("nivel")] public int Nivel { get; set; } = 1;
     [JsonPropertyName("heroes")] public List<EstadisticasCombatiente> Heroes { get; set; } = new();
 }
 
@@ -76,6 +77,7 @@ public sealed class CombateGuardado
     [JsonPropertyName("idOperacion")] public string IdOperacion { get; set; } = "";
     [JsonPropertyName("semilla")] public int Semilla { get; set; }
     [JsonPropertyName("idRival")] public string IdRival { get; set; } = "";
+    [JsonPropertyName("nivelRival")] public int NivelRival { get; set; } = 1;
     [JsonPropertyName("equipoPropio")] public List<EstadisticasCombatiente> EquipoPropio { get; set; } = new();
     [JsonPropertyName("equipoRival")] public List<EstadisticasCombatiente> EquipoRival { get; set; } = new();
     [JsonPropertyName("victoria")] public bool Victoria { get; set; }
@@ -93,6 +95,7 @@ public sealed class RespuestaCombate
     [JsonPropertyName("mismoBattleLog")] public bool MismoBattleLog { get; set; }
     [JsonPropertyName("mensaje")] public string Mensaje { get; set; } = "";
     [JsonPropertyName("idRival")] public string IdRival { get; set; } = "";
+    [JsonPropertyName("nivelRival")] public int NivelRival { get; set; } = 1;
     [JsonPropertyName("semilla")] public int Semilla { get; set; }
     [JsonPropertyName("victoria")] public bool Victoria { get; set; }
     [JsonPropertyName("turnos")] public int Turnos { get; set; }
@@ -280,6 +283,7 @@ public sealed partial class CombateModule
                     SonMismosBattleLogs(replay.BattleLog, replay.Victoria, anterior.Victoria,
                         anterior.EquipoPropio, anterior.EquipoRival, anterior.Semilla));
                 respuestaRepetida.IdOperacion = idOperacion;
+                respuestaRepetida.NivelRival = anterior.NivelRival;
                 respuestaRepetida.ExperienciaGanada = anterior.ExperienciaCuenta;
                 respuestaRepetida.Botin = anterior.Botin;
                 return respuestaRepetida;
@@ -297,6 +301,7 @@ public sealed partial class CombateModule
             string rivalNombre;
             int premioVictoria;
             int trofeosRival;
+            int nivelRival;
             var rivalNpc = tablaRivales.Rivales.FirstOrDefault(r => r.Id.Equals(idRival, StringComparison.OrdinalIgnoreCase));
             if (rivalNpc != null)
             {
@@ -304,6 +309,7 @@ public sealed partial class CombateModule
                 rivalNombre = rivalNpc.Id;
                 premioVictoria = rivalNpc.PremioOro;
                 trofeosRival = rivalNpc.Trofeos;
+                nivelRival = Math.Max(1, rivalNpc.Nivel);
             }
             else
             {
@@ -313,6 +319,7 @@ public sealed partial class CombateModule
                 var defensaItem = datosPublicos.Data?.Results?.FirstOrDefault(i => i.Key == "defensa");
                 var defensa = defensaItem?.Value == null ? null : DefensaPublicaParser.Parse(defensaItem.Value);
                 if (defensa == null) return Error("El rival no tiene una defensa pública disponible.");
+                nivelRival = Math.Max(1, defensa.NivelCuenta);
                 var equipoDefensa = defensa.Equipo?.Select(LeerIdHeroe).ToList() ?? new List<string>();
                 if (equipoDefensa.Count == 0)
                     return Error("La defensa del rival está vacía.");
@@ -412,6 +419,7 @@ public sealed partial class CombateModule
                 IdOperacion = idOperacion,
                 Semilla = semilla,
                 IdRival = rivalNombre,
+                NivelRival = nivelRival,
                 EquipoPropio = combate.EquipoPropio,
                 EquipoRival = CopiarEquipo(equipoRival),
                 Victoria = combate.Victoria,
@@ -448,6 +456,7 @@ public sealed partial class CombateModule
             var respuesta = CrearRespuesta(combate, rivalNombre, semilla, premio, saldoOro,
                 combate.Victoria ? "Victoria." : "Derrota.", false);
             respuesta.IdOperacion = idOperacion;
+            respuesta.NivelRival = nivelRival;
             respuesta.PuestoEnRanking = puesto;
             respuesta.ExperienciaGanada = experiencia;
             respuesta.Botin = botin;
@@ -455,12 +464,12 @@ public sealed partial class CombateModule
         }
         catch (ApiException ex)
         {
-            _logger.LogError(ex, "Error UGS en ResolverCombate para {PlayerId}", playerId);
+            _logger.LogError(ex, "Error UGS en ResolverCombate.");
             return Error("Error de Cloud Code/UGS al resolver el combate.");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error no controlado en ResolverCombate para {PlayerId}", playerId);
+            _logger.LogError(ex, "Error no controlado en ResolverCombate.");
             return Error("No se pudo completar el combate por un error interno.");
         }
     }
@@ -489,7 +498,7 @@ public sealed partial class CombateModule
         }
         catch (ApiException ex)
         {
-            _logger.LogError(ex, "Error UGS en RepetirCombate para {PlayerId}", playerId);
+            _logger.LogError(ex, "Error UGS en RepetirCombate.");
             return Error("Error de Cloud Code/UGS al repetir el combate.");
         }
     }
@@ -637,6 +646,7 @@ public sealed partial class CombateModule
         MismoBattleLog = repeticion && mismoBattleLog,
         Mensaje = mensaje,
         IdRival = idRival,
+        NivelRival = 1,
         Semilla = semilla,
         Victoria = combate.Victoria,
         Turnos = combate.Turnos,

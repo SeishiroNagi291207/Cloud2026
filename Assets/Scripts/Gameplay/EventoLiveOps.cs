@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Cloud2026.Services;
@@ -79,7 +80,14 @@ namespace Cloud2026.Gameplay
         {
             var resultado = servicio == null ? null : await servicio.ReclamarBonusBienvenidaAsync();
             if (resultado != null)
+            {
                 Debug.Log($"[S12] Reclamar bonus: éxito={resultado.exito}, repetida={resultado.repetida}, nuevo={resultado.nuevo}, {resultado.mensaje}");
+                if (resultado.exito && !resultado.repetida)
+                    Telemetria.Instancia?.Registrar(Eventos.BonusReclamado, new Dictionary<string, object>
+                    {
+                        { "moneda", resultado.moneda ?? "" }, { "cantidad", resultado.cantidad }
+                    });
+            }
             return resultado;
         }
     }

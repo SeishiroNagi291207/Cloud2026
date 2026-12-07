@@ -27,9 +27,11 @@ public class ResultadoCompra
     public bool Repetida { get; set; }
     public string Mensaje { get; set; } = "";
     public string ItemEntregado { get; set; } = "";
+    public string ItemSolicitado { get; set; } = "";
     public string Moneda { get; set; } = "";
     public int SaldoRestante { get; set; }
     public int PrecioCobrado { get; set; }
+    public int Faltante { get; set; }
 }
 
 public class MonedaCatalogo
@@ -167,6 +169,7 @@ public partial class TiendaModule
                 Repetida = true,
                 Mensaje = "Esta compra ya se había hecho. No se cobró de nuevo.",
                 ItemEntregado = compra.EntregaItem,
+                ItemSolicitado = compra.EntregaItem,
                 Moneda = compra.CuestaMoneda,
                 SaldoRestante = estado.Saldos.De(compra.CuestaMoneda)
             };
@@ -175,8 +178,16 @@ public partial class TiendaModule
         int saldoActual = estado.Saldos.De(compra.CuestaMoneda);
         if (saldoActual < precioCobrado)
         {
-            return Rechazo($"Te faltan {precioCobrado - saldoActual} {compra.CuestaMoneda} para «{compra.Id}» (tienes {saldoActual}, cuesta {precioCobrado}).",
-                compra.CuestaMoneda, saldoActual);
+            return new ResultadoCompra
+            {
+                Exito = false,
+                Mensaje = $"Te faltan {precioCobrado - saldoActual} {compra.CuestaMoneda} para «{compra.Id}» (tienes {saldoActual}, cuesta {precioCobrado}).",
+                Moneda = compra.CuestaMoneda,
+                SaldoRestante = saldoActual,
+                ItemSolicitado = compra.EntregaItem,
+                PrecioCobrado = precioCobrado,
+                Faltante = precioCobrado - saldoActual
+            };
         }
 
         var moneda = estado.Saldos.Monedas.First(m => m.Id == compra.CuestaMoneda);
@@ -215,6 +226,7 @@ public partial class TiendaModule
             Repetida = false,
             Mensaje = $"Compraste «{compra.EntregaItem}» por {precioCobrado} {compra.CuestaMoneda}.",
             ItemEntregado = compra.EntregaItem,
+            ItemSolicitado = compra.EntregaItem,
             Moneda = compra.CuestaMoneda,
             SaldoRestante = moneda.Cantidad,
             PrecioCobrado = precioCobrado
@@ -222,12 +234,12 @@ public partial class TiendaModule
         }
         catch (ApiException ex)
         {
-            _logger.LogError(ex, "Error de Cloud Code/UGS en ComprarHeroe para jugador {PlayerId}", playerId);
+            _logger.LogError(ex, "Error de Cloud Code/UGS en ComprarHeroe.");
             return Rechazo("Error UGS en ComprarHeroe: " + ex.Message);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error no controlado en ComprarHeroe para jugador {PlayerId}", playerId);
+            _logger.LogError(ex, "Error no controlado en ComprarHeroe.");
             return Rechazo("No se pudo completar la compra por un error interno. Inténtalo de nuevo.");
         }
     }

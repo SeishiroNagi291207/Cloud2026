@@ -64,7 +64,7 @@ public sealed partial class CombateModule
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "No se pudo publicar trofeos para {PlayerId}; el combate sí quedó guardado.", context.PlayerId);
+            _logger.LogWarning(ex, "No se pudo publicar trofeos; el combate sí quedó guardado.");
             return 0;
         }
     }

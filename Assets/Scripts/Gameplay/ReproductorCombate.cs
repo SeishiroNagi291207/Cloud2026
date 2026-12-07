@@ -3,10 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Unity.Services.Authentication;
 using Unity.Services.CloudCode;
 using UnityEngine;
 using CloudCodeSdk = Unity.Services.CloudCode.CloudCodeService;
+using Cloud2026.Core;
 
 namespace Cloud2026.Services
 {
@@ -56,6 +56,7 @@ namespace Cloud2026.Services
         public int premioOro;
         public int saldoOro;
         public int experienciaGanada;
+        public int nivelRival;
         public int puestoEnRanking;
         public string idOperacion = string.Empty;
         public BotinCombateDto botin;
@@ -95,8 +96,7 @@ namespace Cloud2026.Services
         public event Action<AccionBattleLogDto> AccionReproducida;
         public event Action<RespuestaCombateDto> CombateTerminado;
 
-        public bool IsReady => AuthenticationService.Instance != null &&
-                               AuthenticationService.Instance.IsSignedIn;
+        public bool IsReady => GameBootstrap.Instance?.AuthService?.IsSignedIn == true;
 
         public IReadOnlyList<string> Equipo => equipo;
         public string Rival => idRival;
@@ -115,6 +115,7 @@ namespace Cloud2026.Services
         private string _ultimoRival = string.Empty;
         private List<string> _equipoPendiente = new List<string>();
         private string _rivalPendiente = string.Empty;
+        private readonly HashSet<string> _operacionesTelemetria = new HashSet<string>();
 
         public static string NuevaOperacion() => Guid.NewGuid().ToString("N");
 
@@ -140,9 +141,14 @@ namespace Cloud2026.Services
                 { "idRival", rivalId },
                 { "idOperacion", _operacionPendiente }
             };
+            if (_operacionesTelemetria.Add(_operacionPendiente))
+                Telemetria.Instancia?.RegistrarInicioCombate(NivelRivalLocal(rivalId));
             var resultado = await LlamarAsync(ResolverFunction, args);
             if (resultado != null && resultado.exito)
             {
+                if (!resultado.repeticion)
+                    Telemetria.Instancia?.RegistrarFinDeCombate(resultado.victoria,
+                        equipoActual.FirstOrDefault() ?? "desconocido", resultado.nivelRival, resultado.turnos);
                 _ultimoResultado = resultado;
                 _ultimaOperacion = _operacionPendiente;
                 _ultimoEquipo = equipoActual;
@@ -153,6 +159,14 @@ namespace Cloud2026.Services
             }
             return resultado;
         }
+
+        private static int NivelRivalLocal(string rivalId) => rivalId?.ToLowerInvariant() switch
+        {
+            "bandidos" => 1,
+            "cazadores" => 3,
+            "guardia_real" => 5,
+            _ => 1
+        };
 
         public async Task<RespuestaCombateDto> RepetirCombateAsync()
         {
@@ -395,7 +409,7 @@ namespace Cloud2026.Services
             var area = new Rect(10, 10, 390, 370);
             GUI.Box(area, "Reproductor de combate, servidor Tienda");
             GUILayout.BeginArea(new Rect(20, 38, 370, 330));
-            GUILayout.Label($"PlayerId: {(IsReady ? AuthenticationService.Instance.PlayerId : "sin sesión")}");
+            GUILayout.Label(IsReady ? "Sesión autenticada" : "Sin sesión");
             GUILayout.Label($"Equipo: {string.Join(", ", equipo)}   Rival: {idRival}");
             if (_vidaPropiaMax > 0)
             {

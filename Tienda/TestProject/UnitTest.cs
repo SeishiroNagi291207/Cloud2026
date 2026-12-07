@@ -293,4 +293,40 @@ public class Tests
         Assert.That(SimuladorCombate.ValidarEquipo(new[] { "HEROE_COLOSO" }), Is.Null,
             "La validez sintáctica no concede posesión; ResolverCombate valida Protected en servidor.");
     }
+
+    [Test]
+    public void SimularRechazaEquipoPropioVacio()
+    {
+        Assert.Throws<ArgumentException>(() => SimuladorCombate.Simular(
+            Array.Empty<EstadisticasCombatiente>(), new[] { H("rival", 10, 1, 0, 1) }, 1));
+    }
+
+    [Test]
+    public void SimularRechazaEquipoRivalVacio()
+    {
+        Assert.Throws<ArgumentException>(() => SimuladorCombate.Simular(
+            new[] { H("propio", 10, 1, 0, 1) }, Array.Empty<EstadisticasCombatiente>(), 1));
+    }
+
+    [Test]
+    public void SimularRechazaLimiteDeTurnosNoPositivo()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => SimuladorCombate.Simular(
+            new[] { H("propio", 10, 1, 0, 1) }, new[] { H("rival", 10, 1, 0, 1) }, 1, maxTurnos: 0));
+    }
+
+    [Test]
+    public void ValidacionRechazaEquipoNulo()
+    {
+        Assert.That(SimuladorCombate.ValidarEquipo(null), Is.Not.Null);
+    }
+
+    [Test]
+    public void AtaqueNoDejaVidaNegativa()
+    {
+        var r = SimuladorCombate.Simular(new[] { H("fuerte", 20, 500, 0, 20) },
+            new[] { H("frágil", 1, 1, 0, 1) }, 33);
+        Assert.That(r.BattleLog[0].VidaRestante, Is.Zero);
+        Assert.That(r.VidaFinalPropio.Concat(r.EquipoRival.Select(x => x.Vida)), Has.All.GreaterThanOrEqualTo(0));
+    }
 }

@@ -77,7 +77,7 @@ namespace Cloud2026.Services
                 { "defensa", defensa },
                 { "nivel", nivel }
             }, new Unity.Services.CloudSave.Models.Data.Player.SaveOptions(new PublicWriteAccessClassOptions()));
-            Debug.Log($"[RivalesCliente] Defensa/nivel publicados en Public. PlayerId={AuthenticationService.Instance.PlayerId}, nivel={nivel}, equipo=[{string.Join(",", defensa.equipo)}].");
+            Debug.Log($"[RivalesCliente] Defensa/nivel publicados en Public. nivel={nivel}, equipo=[{string.Join(",", defensa.equipo)}].");
         }
 
         public async Task<DefensaPublicaDto> LeerDefensaDeAsync(string playerId)
@@ -86,7 +86,7 @@ namespace Cloud2026.Services
                 new HashSet<string> { "defensa" }, new LoadOptions(new PublicReadAccessClassOptions(playerId)));
             if (!item.TryGetValue("defensa", out var datos)) return null;
             var defensa = datos.Value.GetAs<DefensaPublicaDto>();
-            Debug.Log($"[RivalesCliente] Defensa pública leída. Solicitante={AuthenticationService.Instance.PlayerId}, propietario={playerId}.");
+            Debug.Log("[RivalesCliente] Defensa pública leída.");
             return defensa;
         }
 
@@ -105,7 +105,7 @@ namespace Cloud2026.Services
             var resultado = await BuscarRivalAsync();
             if (!resultado.hubo || resultado.candidatos.Count == 0) return null;
             var rival = resultado.candidatos[0];
-            Debug.Log($"[RivalesCliente] Cadena BuscarRival → ResolverCombate contra {rival.playerId}.");
+            Debug.Log("[RivalesCliente] Cadena BuscarRival → ResolverCombate iniciada.");
             return await reproductor.PelearAsync(reproductor.Equipo, rival.playerId);
         }
 
@@ -182,7 +182,7 @@ namespace Cloud2026.Services
                 });
                 var playerD = await PerfilIdAsync("D");
                 await PerfilAsync("A", async () => await reproductor.PelearAsync(reproductor.Equipo, playerD));
-                Debug.Log($"[RivalesCliente] Circuito completado. PlayerIds A={playerA}, B={playerB}, C publicado, D={playerD}.");
+                Debug.Log("[RivalesCliente] Circuito completado. Perfiles anónimos A, B, C y D verificados.");
             }
             catch (Exception ex)
             {
@@ -209,7 +209,7 @@ namespace Cloud2026.Services
             AuthenticationService.Instance.SwitchProfile("Lab09-" + nombre);
             await AuthenticationService.Instance.SignInAnonymouslyAsync();
             PlayerIds[nombre] = AuthenticationService.Instance.PlayerId;
-            Debug.Log($"[RivalesCliente] Perfil anónimo {nombre}: PlayerId={AuthenticationService.Instance.PlayerId}");
+            Debug.Log($"[RivalesCliente] Perfil anónimo {nombre} iniciado.");
             await accion();
         }
 

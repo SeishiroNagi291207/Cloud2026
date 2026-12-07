@@ -17,6 +17,7 @@ public sealed class DefensaPublica
     // Cloud Save genera Values con tipos dinámicos. El servidor solo necesita extraer
     // identificadores de equipo y deja como opacos los metadatos de presentación.
     [JsonPropertyName("equipo")] public List<object> Equipo { get; set; } = new();
+    [JsonPropertyName("nivelCuenta")] public int NivelCuenta { get; set; } = 1;
 }
 
 public static class DefensaPublicaParser
@@ -46,6 +47,7 @@ public static class DefensaPublicaParser
 
         return new DefensaPublica
         {
+            NivelCuenta = root.TryGetProperty("nivelCuenta", out var nivel) && nivel.TryGetInt32(out var parsedNivel) ? parsedNivel : 1,
             Equipo = equipo.EnumerateArray()
                 .Select(item => (object)(item.ValueKind == JsonValueKind.String ? item.GetString() ?? "" : item.GetRawText()))
                 .ToList()
@@ -166,14 +168,14 @@ public sealed class RivalesModule
         }
         catch (ApiException ex)
         {
-            _logger.LogError(ex, "Error al buscar rivales para {PlayerId}", playerId);
+            _logger.LogError(ex, "Error al buscar rivales.");
             var status = (int)ex.Response.StatusCode;
             respuesta.Mensaje = $"Cloud Save rechazó la búsqueda (HTTP {status}).";
             return respuesta;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al buscar rivales para {PlayerId}", playerId);
+            _logger.LogError(ex, "Error al buscar rivales.");
             respuesta.Mensaje = $"Error al buscar rivales ({ex.GetType().Name}: {ex.Message}).";
             return respuesta;
         }

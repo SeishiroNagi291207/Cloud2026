@@ -35,8 +35,11 @@ namespace Cloud2026.Services
         public bool repetida;
         public string mensaje;
         public string itemEntregado;
+        public string itemSolicitado;
         public string moneda;
         public int saldoRestante;
+        public int precioCobrado;
+        public int faltante;
     }
 
     public class UGSEconomiaService : MonoBehaviour
@@ -55,7 +58,7 @@ namespace Cloud2026.Services
                     new Dictionary<string, object>()
                 );
 
-                Debug.Log($"[CloudCode] Servidor conectado | Hora UTC: {infoServidor.horaUtc} | Entorno: {infoServidor.entorno} | PlayerId: {infoServidor.playerId}");
+                Debug.Log($"[CloudCode] Servidor conectado | Hora UTC: {infoServidor.horaUtc} | Entorno: {infoServidor.entorno}");
             }
             catch (CloudCodeException ex)
             {
@@ -135,11 +138,21 @@ namespace Cloud2026.Services
                     if (saldo != null) saldo.cantidad = respuesta.saldoRestante;
 
                     Debug.Log($"[CloudCode] COMPRA EXITOSA ComprarHeroe ({idCompra}) | Ítem: {respuesta.itemEntregado} | Saldo restante: {respuesta.saldoRestante} | Repetida: {respuesta.repetida} | OpId: {idOperacion}");
+                    if (!respuesta.repetida && !string.IsNullOrWhiteSpace(respuesta.itemEntregado))
+                        Telemetria.Instancia?.Registrar(Eventos.PersonajeComprado, new Dictionary<string, object>
+                        {
+                            { "heroe", respuesta.itemEntregado }, { "moneda", respuesta.moneda ?? "" }, { "precio", respuesta.precioCobrado }
+                        });
                     return true;
                 }
                 else
                 {
                     Debug.LogWarning($"[CloudCode] COMPRA RECHAZADA ({idCompra}) | Motivo: {respuesta.mensaje} | Saldo actual: {respuesta.saldoRestante}");
+                    if (respuesta.faltante > 0)
+                        Telemetria.Instancia?.Registrar(Eventos.CompraFallidaSinFondos, new Dictionary<string, object>
+                        {
+                            { "heroe", respuesta.itemSolicitado ?? idCompra }, { "faltante", respuesta.faltante }
+                        });
                     return false;
                 }
             }

@@ -16,6 +16,7 @@
         {
           "id": "bandidos",
           "nombre": "Bandidos",
+          "nivel": 1,
           "premioOro": 150,
           "trofeos": 5,
           "heroes": [
@@ -25,6 +26,7 @@
         {
           "id": "cazadores",
           "nombre": "Cazadores",
+          "nivel": 3,
           "premioOro": 250,
           "trofeos": 10,
           "heroes": [
@@ -35,6 +37,7 @@
         {
           "id": "guardia_real",
           "nombre": "Guardia real",
+          "nivel": 5,
           "premioOro": 400,
           "trofeos": 20,
           "heroes": [

@@ -124,7 +124,7 @@ namespace Cloud2026.UI
 
             if (detailsText != null)
             {
-                detailsText.text = $"PlayerId: {result.PlayerId}\nHora del servidor (UTC): {result.ServerTimeUtc}";
+                detailsText.text = $"Hora del servidor (UTC): {result.ServerTimeUtc}";
             }
 
             SetStatus("Respuesta recibida del servidor.", new Color(0.2f, 0.9f, 0.3f));

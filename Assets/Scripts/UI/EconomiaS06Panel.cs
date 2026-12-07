@@ -38,6 +38,8 @@ namespace Cloud2026.UI
 
         private void OnEnable()
         {
+            Telemetria.Instancia?.Registrar(Eventos.TiendaAbierta,
+                new System.Collections.Generic.Dictionary<string, object> { { "origen", "panel_economia" } });
             ResolveServices();
             if (_service != null)
             {

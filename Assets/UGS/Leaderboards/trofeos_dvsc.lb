@@ -4,7 +4,7 @@
   "UpdateType": "keepLatest",
   "Name": "Trofeos DVSC",
   "ResetConfig": {
-    "Start": "2026-12-07T00:00:00Z",
+    "Start": "2026-12-08T00:00:00Z",
     "Schedule": "0 12 1 * *",
     "Archive": true
   },

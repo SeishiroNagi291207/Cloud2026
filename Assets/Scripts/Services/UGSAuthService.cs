@@ -163,7 +163,7 @@ namespace Cloud2026.Services
 
             if (IsSignedIn)
             {
-                Debug.Log($"[UGSAuthService] Ya hay una sesión activa para el PlayerId: {PlayerId}");
+                Debug.Log("[UGSAuthService] Ya hay una sesión activa.");
                 OnSignedIn?.Invoke(PlayerId);
                 return true;
             }
@@ -176,7 +176,7 @@ namespace Cloud2026.Services
                 await AuthenticationService.Instance.SignInAnonymouslyAsync();
                 
                 string playerId = AuthenticationService.Instance.PlayerId;
-                Debug.Log($"[UGSAuthService] ¡Login anónimo exitoso! PlayerId: {playerId}");
+                Debug.Log("[UGSAuthService] Login anónimo exitoso.");
                 return true;
             }
             catch (AuthenticationException authEx)
@@ -368,7 +368,7 @@ namespace Cloud2026.Services
                 }
 
                 await AuthenticationService.Instance.SignInWithUnityAsync(PlayerAccountService.Instance.AccessToken);
-                Debug.Log($"[UGSAuthService] Login con cuenta de Unity correcto. PlayerId: {PlayerId}");
+                Debug.Log("[UGSAuthService] Login con cuenta de Unity correcto.");
                 return true;
             }
             catch (PlayerAccountsException paEx)
@@ -429,7 +429,7 @@ namespace Cloud2026.Services
                 }
 
                 await AuthenticationService.Instance.LinkWithUnityAsync(PlayerAccountService.Instance.AccessToken);
-                Debug.Log($"[UGSAuthService] Cuenta de Unity vinculada. PlayerId conservado: {PlayerId}");
+                Debug.Log("[UGSAuthService] Cuenta de Unity vinculada.");
                 OnAccountLinked?.Invoke("tu cuenta de Unity");
                 return true;
             }
@@ -502,12 +502,12 @@ namespace Cloud2026.Services
 
                 if (isLink)
                 {
-                    Debug.Log($"[UGSAuthService] Cuenta vinculada como '{username}'. PlayerId conservado: {PlayerId}");
+                    Debug.Log($"[UGSAuthService] Cuenta vinculada como '{username}'.");
                     OnAccountLinked?.Invoke(username);
                 }
                 else
                 {
-                    Debug.Log($"[UGSAuthService] {operationName} correcto. PlayerId: {PlayerId}");
+                    Debug.Log($"[UGSAuthService] {operationName} correcto.");
                 }
 
                 return true;
@@ -589,7 +589,7 @@ namespace Cloud2026.Services
         private void HandleSignedIn()
         {
             string playerId = AuthenticationService.Instance.PlayerId;
-            Debug.Log($"[UGSAuthService] Evento SignedIn recibido. PlayerId: {playerId}");
+            Debug.Log("[UGSAuthService] Evento SignedIn recibido.");
             OnSignedIn?.Invoke(playerId);
         }
 
